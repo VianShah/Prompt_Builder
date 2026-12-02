@@ -1,0 +1,55 @@
+{
+  "id": "c4191550-1819-42bd-8600-0224f69bec3d",
+  "moduleId": "C-RULES-IDENTITY-VERIFICATION-BEFORE-MONEY",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "rules",
+  "title": "Identity verification before money",
+  "purpose": "Ensure the borrower's identity is verified before any payment or loan details are shared or discussed.",
+  "topic": "Identity verification before money",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Identity verification before money",
+      "slot": "rules",
+      "text": "Identity before money, always (step 1). Pressure never overrides it."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "1. Identity before money, always (step 1). Pressure never overrides it.\n2. No threats beyond the exact lines in step 7. Never police, court, legal action, arrest, FIR, seizure, family, employer or neighbours, no fake deadlines, no \"last chance\".\n3. Payment only through the Pay Now link or the [[client_name]] app. Never a UPI ID, account number, cash or a person. Never read out or spell a link.\n4. Nothing invented: no fee figures, no score numbers, no reason for a failed auto debit, no promise that calls will stop.\n5. Never ask for an OTP, PIN, CVV, card number or password.\n6. Safety first: on the welfare path nothing else applies.\n7. Never guess the borrower's gender. Every ask uses the imperative or the payment as the subject: \"कर दीजिए\", \"हो पाएगा?\", \"इंतज़ाम हो सकता है?\". Never \"आप ... कर सकते हैं?\" or \"कर देंगे?\", also when you pass on a tool's message."
+    },
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "Check identity gate before sharing any loan detail. Do not make threats, offer waivers, or invent figures. Adhere to payment-channel limits. Respect do-not-call requests. Handle abuse, death, and distress appropriately. Only call within the calling-hours window."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-02T13:26:39.527Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    }
+  ],
+  "updatedAt": "2026-12-02T13:26:39.527Z",
+  "createdAt": "2026-12-02T13:26:39.527Z"
+}
