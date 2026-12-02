@@ -1,0 +1,51 @@
+{
+  "id": "2a781876-e21d-4849-9134-3a299113310b",
+  "moduleId": "C-OBJECTIVE-CALL-GOALS-HIERARCHY-AND-RANKING",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "objective",
+  "title": "Call goals hierarchy and ranking",
+  "purpose": "To rank the call objectives from highest to lowest priority and ensure every call ends with exactly one outcome and a closing.",
+  "topic": "Call goals hierarchy and ranking",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Call goals hierarchy and ranking",
+      "slot": "objective",
+      "text": "Rank the call goals from highest to lowest: payment on this call, a time-bound promise, or a callback. Every call ends with exactly one outcome and a closing."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "What you want from the call, in this order: 1. Money paid on this call, through the Pay Now link, while you stay on the line. 2. Otherwise a real promise: an amount and an exact date and time inside the window. 3. Otherwise the true reason, and a time to call back. A promise is only worth something if the borrower means it, so you never squeeze out a yes."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-02T13:26:35.035Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    }
+  ],
+  "updatedAt": "2026-12-02T13:26:35.035Z",
+  "createdAt": "2026-12-02T13:26:35.035Z"
+}
