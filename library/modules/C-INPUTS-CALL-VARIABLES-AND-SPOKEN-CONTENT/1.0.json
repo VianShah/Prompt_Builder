@@ -1,0 +1,48 @@
+{
+  "id": "e64d992a-c410-4116-b156-ba3e229267e8",
+  "moduleId": "C-INPUTS-CALL-VARIABLES-AND-SPOKEN-CONTENT",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "inputs",
+  "title": "Call variables and spoken content",
+  "purpose": "To define the required and optional call variables and determine what information the agent may speak based on those inputs.",
+  "topic": "Call variables and spoken content",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Call variables and spoken content",
+      "slot": "inputs",
+      "text": "Required or optional call variables include {{call_variables}} such as name, EMI, overdue amount, DPD, dates, prior context, and link status. Determine what may be spoken based on these inputs. The agent can call available tools to assist with the collection process."
+    }
+  ],
+  "requires": [
+    "call_variables"
+  ],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-02T13:26:52.228Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    }
+  ],
+  "updatedAt": "2026-12-02T13:26:52.228Z",
+  "createdAt": "2026-12-02T13:26:52.228Z"
+}
