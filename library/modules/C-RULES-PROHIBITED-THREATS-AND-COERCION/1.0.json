@@ -44,8 +44,21 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Anita v1 (Sarvam v35)"
+    },
+    {
+      "at": "2026-12-02T13:32:03.239Z",
+      "by": "library",
+      "action": "wording for 5 later buckets"
     }
   ],
-  "updatedAt": "2026-12-02T13:26:40.561Z",
-  "createdAt": "2026-12-02T13:26:40.561Z"
+  "updatedAt": "2026-12-02T13:32:03.239Z",
+  "createdAt": "2026-12-02T13:26:40.561Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b31": "No threats beyond the exact lines in step 7. Never police, court, legal action, arrest, FIR, seizure, family, employer or neighbours, no fake deadlines, no \"last chance\". Delayed payments are reported to the credit bureau and lower your CIBIL score. / benefit: Paying on time keeps your repayment record clean. Paying today stops the late fee adding up on this EMI.",
+    "b61": "No threats beyond the exact lines in step 7. Never police, court, legal action, arrest, FIR, seizure, family, employer or neighbours, no fake deadlines, no \"last chance\". Delayed payments are reported to the credit bureau and lower your CIBIL score. / benefit: Paying on time keeps your repayment record clean. With a low score, getting a loan or credit card when you need it urgently becomes difficult. / benefit: Paying today stops the late fee adding up on this EMI.",
+    "b91": "No threats beyond the exact lines in step 7. Never police, court, legal action, arrest, FIR, seizure, family, employer or neighbours, no fake deadlines, no \"last chance\". Delayed payments are reported to the credit bureau and lower your CIBIL score. / benefit: Paying on time keeps your repayment record clean. With a low score, getting a loan or credit card when you need it urgently becomes difficult. / benefit: Paying today stops the late fee adding up on this EMI. With a low score, future home and personal loans come at a higher interest rate, if they are approved at all. / benefit: Paying today stops the late fee adding up on this EMI.",
+    "b121": "No threats beyond the exact lines in step 7. Never police, court, legal action, arrest, FIR, seizure, family, employer or neighbours, no fake deadlines, no \"last chance\". Delayed payments are reported to the credit bureau and lower your CIBIL score. / benefit: Paying on time keeps your repayment record clean. With a low score, getting a loan or credit card when you need it urgently becomes difficult. / benefit: Paying today stops the late fee adding up on this EMI. With a low score, future home and personal loans come at a higher interest rate, if they are approved at all. / benefit: Paying today stops the late fee adding up on this EMI. Some employers check credit reports when hiring, so a low score can affect job applications. / benefit: Paying today stops the late fee adding up on this EMI.",
+    "npa": "No threats beyond the exact lines in step 7. Never police, court, legal action, arrest, FIR, seizure, family, employer or neighbours, no fake deadlines, no \"last chance\". Delayed payments are reported to the credit bureau and lower your CIBIL score. / benefit: Paying on time keeps your repayment record clean. With a low score, getting a loan or credit card when you need it urgently becomes difficult. / benefit: Paying today stops the late fee adding up on this EMI. With a low score, future home and personal loans come at a higher interest rate, if they are approved at all. / benefit: Paying today stops the late fee adding up on this EMI. Some employers check credit reports when hiring, so a low score can affect job applications. / benefit: Paying today stops the late fee adding up on this EMI. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. / benefit: Paying today stops the late fee adding up on this EMI."
+  }
 }
