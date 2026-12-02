@@ -1,0 +1,51 @@
+{
+  "id": "0d77ab77-cb5a-4738-9b75-9455bbf06cfe",
+  "moduleId": "C-SPECIAL-SITUATIONS-DO-NOT-CALL-REQUESTS",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Do-not-call requests",
+  "purpose": "Handles borrower requests to stop receiving calls by applying the do-not-call closing.",
+  "topic": "Do-not-call requests",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Do-not-call requests",
+      "slot": "special-situations",
+      "text": "Asks not to be called: the do-not-call closing (dnc_request)."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "Manage already-paid or auto-debit claims, merchant or fraud disputes, grievances, legal mentions, manager requests, settlement asks, distress, and do-not-call situations according to the detailed operational flows."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-02T13:27:21.581Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    }
+  ],
+  "updatedAt": "2026-12-02T13:27:21.581Z",
+  "createdAt": "2026-12-02T13:27:21.581Z"
+}
