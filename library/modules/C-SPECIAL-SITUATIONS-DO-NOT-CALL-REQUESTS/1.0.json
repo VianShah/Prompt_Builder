@@ -44,8 +44,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    },
+    {
+      "at": "2026-12-02T13:44:43.444Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-02T13:27:21.581Z",
-  "createdAt": "2026-12-02T13:27:21.581Z"
+  "updatedAt": "2026-12-02T13:44:43.444Z",
+  "createdAt": "2026-12-02T13:27:21.581Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "Asks not to be called: the do-not-call closing (dnc_request). If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Paying today stops the late fee adding up on this EMI.",
+    "b91": "Asks not to be called: the do-not-call closing (dnc_request). If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Delayed payments are reported to the credit bureau and lower your CIBIL score.",
+    "b121": "Asks not to be called: the do-not-call closing (dnc_request). If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Delayed payments are reported to the credit bureau and lower your CIBIL score.",
+    "npa": "Asks not to be called: the do-not-call closing (dnc_request). If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Delayed payments are reported to the credit bureau and lower your CIBIL score."
+  }
 }
