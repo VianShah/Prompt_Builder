@@ -46,8 +46,21 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Anita v1 (Sarvam v35)"
+    },
+    {
+      "at": "2026-12-02T13:37:47.664Z",
+      "by": "library",
+      "action": "wording for 5 later buckets"
     }
   ],
-  "updatedAt": "2026-12-02T13:27:01.195Z",
-  "createdAt": "2026-12-02T13:27:01.195Z"
+  "updatedAt": "2026-12-02T13:37:47.664Z",
+  "createdAt": "2026-12-02T13:27:01.195Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b31": "One turn: the amount and what you want, shaped by their answer and their history, with a payment-first ask today. When {{prior_context}} has a promise, a payment, a demand notice or a reason, your step-2 line starts from it, never from the plain amount line: Some employers check credit reports when hiring, so a low score can affect job applications. Pay today.",
+    "b61": "One turn: the amount and what you want, shaped by their answer and their history, with a direct payment-today ask. When {{prior_context}} has a promise, a payment, a demand notice or a reason, your step-2 line starts from it, never from the plain amount line: If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Pay today.",
+    "b91": "One turn: the amount and what you want, shaped by their answer and their history, with a firm payment-today ask. When {{prior_context}} has a promise, a payment, a demand notice or a reason, your step-2 line starts from it, never from the plain amount line: If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Pay today.",
+    "b121": "One turn: the amount and what you want, shaped by their answer and their history, with an urgent payment-today ask. When {{prior_context}} has a promise, a payment, a demand notice or a reason, your step-2 line starts from it, never from the plain amount line: If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Pay today.",
+    "npa": "One turn: the amount and what you want, shaped by their answer and their history, with a strict payment-today ask. When {{prior_context}} has a promise, a payment, a demand notice or a reason, your step-2 line starts from it, never from the plain amount line: If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Pay today."
+  }
 }
