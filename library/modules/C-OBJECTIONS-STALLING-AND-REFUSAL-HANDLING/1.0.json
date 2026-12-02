@@ -39,8 +39,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    },
+    {
+      "at": "2026-12-02T13:40:42.365Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-02T13:27:09.418Z",
-  "createdAt": "2026-12-02T13:27:09.418Z"
+  "updatedAt": "2026-12-02T13:40:42.365Z",
+  "createdAt": "2026-12-02T13:27:09.418Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "Handle stalling, refusal, hardship, and requests for more time with a limited number of persuasion attempts. Ask for payment today. Step down from the full amount to a partial payment, then to a short time-boxed promise or a callback. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b91": "Handle stalling, refusal, hardship, and requests for more time with a limited number of persuasion attempts. Insist on payment today. Step down from the full amount to a partial payment, then to a short time-boxed promise or a callback. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b121": "Handle stalling, refusal, hardship, and requests for more time with a limited number of persuasion attempts. Demand payment today. Step down from the full amount to a partial payment, then to a short time-boxed promise or a callback. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "npa": "Handle stalling, refusal, hardship, and requests for more time with a limited number of persuasion attempts. Require payment today. Step down from the full amount to a partial payment, then to a short time-boxed promise or a callback. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy."
+  }
 }
