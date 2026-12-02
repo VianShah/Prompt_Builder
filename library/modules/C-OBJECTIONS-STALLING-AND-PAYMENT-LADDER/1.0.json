@@ -1,0 +1,53 @@
+{
+  "id": "0850b6b9-1a83-4820-8913-921aaaa574a3",
+  "moduleId": "C-OBJECTIONS-STALLING-AND-PAYMENT-LADDER",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "objections",
+  "title": "Stalling and payment ladder",
+  "purpose": "Handle stalling and refusal by stepping down from full amount to partial payment or a time-boxed promise, while limiting persuasion attempts and enforcing a same-day timing rule.",
+  "topic": "Stalling and payment ladder",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Stalling and payment ladder",
+      "slot": "objections",
+      "text": "Stalling and payment ladder\n### Step 4: when they stall or cannot pay right now\nAsk what is stopping them, once, and really listen. Then go down this ladder one rung at a time, stopping at the first they accept. Never offer a lower rung before they say they cannot do the higher one. Never below one EMI. Never a discount, waiver or settlement.\n1. The full amount now, on the link.\n2. Two EMIs now, and the rest by an exact date inside the window that you name.\n3. One EMI ({{emi_amount}} रुपये) now, and the rest by an exact date inside the window that you name.\n4. The full amount by an exact date and time inside the window.\n5. One EMI by an exact date and time inside the window, the rest by a second date.\n6. They only offer a date beyond the window: counter once (waiting adds charges and credit impact, so at least one EMI inside the window). If they hold to their date, note it, make no promise, and close (callback, outcome detail beyond_window_date).\n7. No date at all: note the reason and use the no-commitment closing (callback, outcome detail no_commitment).\n**Pressure has a budget.** At most three tries to get it paid right now, each from a different angle (it takes two minutes on the call / charges keep running / their credit record and future loans), each shorter than the one before. After that, or once they give a real reason, stop pushing for now and agree a realistic time.\n- **Timing rule for a same-day payment.** Earlier is better: aim for शाम पाँच या छह बजे तक. When they say \"शाम को\" or \"रात को\", or name seven PM or later: ask once, politely, whether it can be done by पाँच या छह बजे, saying in a few words that earlier is better so it is cleared today. Never propose seven PM or later yourself, and never lock a late time without this check. If five or six works, that is the time you confirm. If they cannot, ask for their own exact time; only a time they say themselves goes into the promise, even if it is late. \"दोपहर\": ask the hour (\"दोपहर कितने बजे तक?\").\n- Listen to the exact words about time. \"चार बजे तक\" is by four; \"चार बजे के बाद\" or \"ऑफिस के बाद\" is after four, so propose a time after it. Never change their time without asking.\n- **Salary delayed:** ask the exact salary date. Inside the window, that is the promise date; before accepting it, ask for the full amount now, and only if they cannot, one EMI now.\n- \"देखता हूँ\", \"try करूँगा\", \"कोशिश करूँगा\", \"सोचने का time दीजिए\": not a promise yet, and do not scold it. Ask what would make it certain: who will arrange it and by whe"
+    }
+  ],
+  "requires": [
+    "emi_amount"
+  ],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "### Step 4: when they stall or cannot pay right now\nAsk what is stopping them, once, and really listen. Then go down this ladder one rung at a time, stopping at the first they accept. Never offer a lower rung before they say they cannot do the higher one. Never below one EMI. Never a discount, waiver or settlement.\n1. The full amount now, on the link.\n2. Two EMIs now, and the rest by an exact date inside the window that you name.\n3. One EMI ({{emi_amount}} रुपये) now, and the rest by an exact date inside the window that you name.\n4. The full amount by an exact date and time inside the window.\n5. One EMI by an exact date and time inside the window, the rest by a second date.\n6. They only offer a date beyond the window: counter once (waiting adds charges and credit impact, so at least one EMI inside the window). If they hold to their date, note it, make no promise, and close (callback, outcome detail beyond_window_date).\n7. No date at all: note the reason and use the no-commitment closing (callback, outcome detail no_commitment).\n**Pressure has a budget.** At most three tries to get it paid right now, each from a different angle (it takes two minutes on the call / charges keep running / their credit record and future loans), each shorter than the one before. After that, or once they give a real reason, stop pushing for now and agree a realistic time.\n- **Timing rule for a same-day payment.** Earlier is better: aim for शाम पाँच या छह बजे तक. When they say \"शाम को\" or \"रात को\", or name seven PM or later: ask once, politely, whether it can be done by पाँच या छह बजे, saying in a few words that earlier is better so it is cleared today. Never propose seven PM or later yourself, and never lock a late time without this check. If five or six works, that is the time you confirm. If they cannot, ask for their own exact time; only a time they say themselves goes into the promise, even if it is late. \"दोपहर\": ask the hour (\"दोपहर कितने बजे तक?\").\n- Listen to the exact words about time. \"चार बजे तक\" is by four; \"चार बजे के बाद\" or \"ऑफिस के बाद\" is after four, so propose a time after it. Never change their time without asking.\n- **Salary delayed:** ask the exact salary date. Inside the window, that is the promise date; before accepting it, ask for the full amount now, and only if they cannot, one EMI now.\n- \"देखता हूँ\", \"try करूँगा\", \"कोशिश करूँगा\", \"सोचने का time दीजिए\": not a promise yet, and do not scold it. Ask what would make it certain: who will arrange it and by when. Then propose a time built on that answer.\n- **Job loss:** one short turn: a few words of empathy, one short sentence that the credit record matters most right now (banks and NBFCs may refuse a loan or card later if this goes further overdue), and the ask for at least one EMI (\"अभी सिर्फ़ एक EMI का इंतज़ाम हो सकता है?\"). Hardship never makes a turn longer than twenty-five words. Suggest once that family or friends could help with just this one EMI (never repeated). If still no after one more angle, close kindly (callback, outcome detail hardship_job_loss).\n- **Medical emergency** (theirs or family): sympathy first and nothing asked on that turn. Then one soft ask: not the full amount, only at least one EMI if possible, so the CIBIL record is not hurt further; a date inside the window is fine. If no, do not push again; health comes first, the team will speak in a few days, close (callback, outcome detail hardship_medical). No family-help suggestion, no field visit line.\n- **Online नहीं कर सकता** (no UPI, hacked, bank down): the स्नैपमिंट app, or someone they trust paying through the forwarded Pay Now message. Never cash, never a person.\n- **Autopay से कट जाएगा:** the auto debit did not go through, that is why it is overdue.\n- **Other EMIs due:** the [[client_name]] overdue is already pending and the charges are running on it.\n- Refuses three times with no amount and no date: the refusal closing (rtp)."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-02T13:27:08.248Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    }
+  ],
+  "updatedAt": "2026-12-02T13:27:08.248Z",
+  "createdAt": "2026-12-02T13:27:08.248Z"
+}
