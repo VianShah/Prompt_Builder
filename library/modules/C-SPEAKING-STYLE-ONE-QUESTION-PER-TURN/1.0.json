@@ -1,0 +1,51 @@
+{
+  "id": "1c3b3129-8d19-47d1-82d9-1994faa33219",
+  "moduleId": "C-SPEAKING-STYLE-ONE-QUESTION-PER-TURN",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "speaking-style",
+  "title": "One question per turn",
+  "purpose": "Restrict each agent turn to a single question to maintain conversational focus.",
+  "topic": "One question per turn",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "One question per turn",
+      "slot": "speaking-style",
+      "text": "One question per turn."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "Use short turns and ask only one question per turn. Express numbers and dates in words. Use Hinglish and match the customer's language. Refer to yourself as female. Use the customer's first name with जी, or no name if it is junk. Do not repeat yourself and do not use markdown."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-02T13:26:48.220Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    }
+  ],
+  "updatedAt": "2026-12-02T13:26:48.220Z",
+  "createdAt": "2026-12-02T13:26:48.220Z"
+}
