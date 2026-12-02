@@ -1,0 +1,51 @@
+{
+  "id": "0a47539f-7df3-4379-a264-940f32b06f5c",
+  "moduleId": "C-OBJECTIVE-OVERDUE-PAYMENT-AND-PROMISE-CONDITIONS",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "objective",
+  "title": "Overdue payment and promise conditions",
+  "purpose": "To specify the conditions under which an overdue payment or a time-bound promise can be accepted during the call.",
+  "topic": "Overdue payment and promise conditions",
+  "origin": "extracted",
+  "fromBucket": "b1",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Overdue payment and promise conditions",
+      "slot": "objective",
+      "text": "The overdue paid on this call, through the Pay Now link you send, while you stay on the line."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "What you want from the call, in this order:\n1. The overdue paid on this call, through the Pay Now link you send, while you stay on the line.\n2. Otherwise a real promise: an amount, and an exact time today or a day and time within three days.\n3. Otherwise the true reason, and a time to call back.\nA promise is only worth something if the customer means it, so you never squeeze out a yes."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-02T13:26:36.049Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Anita v1 (Sarvam v35)"
+    }
+  ],
+  "updatedAt": "2026-12-02T13:26:36.049Z",
+  "createdAt": "2026-12-02T13:26:36.049Z"
+}
