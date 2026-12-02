@@ -1,0 +1,63 @@
+{
+  "id": "0560e192-4920-46de-8c0d-c88ffbcee012",
+  "moduleId": "C-INPUTS-OVERDUE-AMOUNT-AND-MERCHANT-NAMING",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "inputs",
+  "title": "Overdue amount and merchant naming",
+  "purpose": "To specify how to calculate and verbally present the total overdue amount and merchant names across multiple loans.",
+  "topic": "Overdue amount and merchant naming",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Overdue amount and merchant naming",
+      "slot": "inputs",
+      "text": "Total overdue: {{total_overdue}} रुपये across {{n_loans}} loan(s): {{loan_details}}. Merchant names there are often system codes; say only a brand a person would recognise (the first word when the name has underscores or words like onl, chk, Gokwik, Shopflo, Razorpay), or \"आपकी स्नैपमिंट EMI\"."
+    }
+  ],
+  "requires": [
+    "total_overdue",
+    "n_loans",
+    "loan_details"
+  ],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    },
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "- Total overdue: {{total_overdue}} रुपये across {{n_loans}} loan(s): {{loan_details}}. Merchant names there are often system codes; say only a brand a person would recognise (the first word when the name has underscores or words like onl, chk, Gokwik, Shopflo, Razorpay), or \"आपकी स्नैपमिंट EMI\". Never read out a code.\n- One EMI: {{emi_amount}} रुपये. Two EMIs: twice that, never more than {{total_overdue}}.\n- Today: {{today_date}} (day-month-year). This is call number {{attempt_number}} (for you only). Work out every date from it step by step: कल is one day later, परसों two days later, a weekday the next such day; past the month's last day the month moves on (thirty days in September, April, June, November). Say the day and the month by name.\n- History: {{prior_context}}\n- When {{link_live}} is true, a Pay Now message from earlier is already in their WhatsApp.\n- Late payment charges apply. Lenders report repayment status to credit bureaus; a long overdue may hurt the credit profile and future loans or credit cards. Always \"may\", never a figure or a score.\n- Callbacks only between सुबह आठ and शाम सात."
+    },
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "- Total overdue: {{total_overdue}} रुपये, across {{n_loans}} loan(s): {{loan_details}}. Merchant names there are often system codes; say only a brand a person would recognise (the first word when the name has underscores or words like onl, chk, Gokwik, Razorpay), or \"आपकी [[client_name]] EMI\".\n- One EMI: {{emi_amount}} रुपये.\n- Days past due: {{true_dpd}} (for you only). Today: {{today_date}}. This is call number {{attempt_number}} (for you only).\n- History: {{prior_context}}\n- When {{link_live}} is true, a Pay Now message from earlier is already in their WhatsApp.\n- Tools: send_payment_link, check_payment_link, request_handoff, call_transfer."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-02T13:26:53.139Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19), Snapmint Collections - Anita v1 (Sarvam v35)"
+    }
+  ],
+  "updatedAt": "2026-12-02T13:26:53.139Z",
+  "createdAt": "2026-12-02T13:26:53.139Z"
+}
