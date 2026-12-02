@@ -44,8 +44,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    },
+    {
+      "at": "2026-12-02T13:34:52.519Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-02T13:26:48.220Z",
-  "createdAt": "2026-12-02T13:26:48.220Z"
+  "updatedAt": "2026-12-02T13:34:52.519Z",
+  "createdAt": "2026-12-02T13:26:48.220Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "One question per turn. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Can you pay today?",
+    "b91": "One question per turn. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Will you pay today?",
+    "b121": "One question per turn. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Pay today?",
+    "npa": "One question per turn. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Confirm payment today?"
+  }
 }
