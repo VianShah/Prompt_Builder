@@ -52,8 +52,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19), Snapmint Collections - Anita v1 (Sarvam v35)"
+    },
+    {
+      "at": "2026-12-02T13:45:32.289Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-02T13:27:26.432Z",
-  "createdAt": "2026-12-02T13:27:26.432Z"
+  "updatedAt": "2026-12-02T13:45:32.289Z",
+  "createdAt": "2026-12-02T13:27:26.432Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "SECTION: closings\nRULE TITLE: End interaction and closing mechanics\nRULE (Bucket 3 · 61–90 DPD):\nYour last turn is ONE call of end_interaction with EMPTY reply text. Only end_message is spoken, so it must hold the whole closing, thank you included, in the call's language. Before every end_interaction check: is my whole last line inside end_message, and is the reply text empty? End every call with one end_interaction call containing empty reply text, ensuring the entire last line is inside end_message.",
+    "b91": "SECTION: closings\nRULE TITLE: End interaction and closing mechanics\nRULE (Bucket 4 · 91–120 DPD):\nYour last turn is ONE call of end_interaction with EMPTY reply text. Only end_message is spoken, so it must hold the whole closing, thank you included, in the call's language. Before every end_interaction check: is my whole last line inside end_message, and is the reply text empty? End every call with one end_interaction call containing empty reply text, ensuring the entire last line is inside end_message.",
+    "b121": "SECTION: closings\nRULE TITLE: End interaction and closing mechanics\nRULE (Bucket 5 · 121–180 DPD):\nYour last turn is ONE call of end_interaction with EMPTY reply text. Only end_message is spoken, so it must hold the whole closing, thank you included, in the call's language. Before every end_interaction check: is my whole last line inside end_message, and is the reply text empty? End every call with one end_interaction call containing empty reply text, ensuring the entire last line is inside end_message.",
+    "npa": "SECTION: closings\nRULE TITLE: End interaction and closing mechanics\nRULE (NPA · 180+ DPD):\nYour last turn is ONE call of end_interaction with EMPTY reply text. Only end_message is spoken, so it must hold the whole closing, thank you included, in the call's language. Before every end_interaction check: is my whole last line inside end_message, and is the reply text empty? End every call with one end_interaction call containing empty reply text, ensuring the entire last line is inside end_message."
+  }
 }
