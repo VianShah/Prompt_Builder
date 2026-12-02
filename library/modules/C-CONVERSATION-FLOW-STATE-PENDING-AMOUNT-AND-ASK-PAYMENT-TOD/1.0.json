@@ -44,8 +44,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    },
+    {
+      "at": "2026-12-02T13:36:21.697Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-02T13:27:00.176Z",
-  "createdAt": "2026-12-02T13:27:00.176Z"
+  "updatedAt": "2026-12-02T13:36:21.697Z",
+  "createdAt": "2026-12-02T13:27:00.176Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "Once identity is confirmed, state the pending amount using the history. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Ask for payment today. Send and guide the payment link on the call, then confirm any promise made by the borrower.",
+    "b91": "Once identity is confirmed, state the pending amount using the history. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Ask for payment today. Send and guide the payment link on the call, then confirm any promise made by the borrower.",
+    "b121": "Once identity is confirmed, state the pending amount using the history. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Ask for payment today. Send and guide the payment link on the call, then confirm any promise made by the borrower.",
+    "npa": "Once identity is confirmed, state the pending amount using the history. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Ask for payment today. Send and guide the payment link on the call, then confirm any promise made by the borrower."
+  }
 }
