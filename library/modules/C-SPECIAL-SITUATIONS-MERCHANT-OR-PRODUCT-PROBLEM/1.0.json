@@ -58,8 +58,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19), Snapmint Collections - Anita v1 (Sarvam v35)"
+    },
+    {
+      "at": "2026-12-02T13:43:27.941Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-02T13:27:20.261Z",
-  "createdAt": "2026-12-02T13:27:20.261Z"
+  "updatedAt": "2026-12-02T13:43:27.941Z",
+  "createdAt": "2026-12-02T13:27:20.261Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "first the colleague check with reason dispute (section 8). If no colleague: [[client_name]] is only the finance provider; the order issue is resolved with the merchant; ask for any complaint or ticket number. The EMI is separate, so pay at least one EMI today to protect the credit record. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. After two refusals, the dispute closing (dispute).",
+    "b91": "first the colleague check with reason dispute (section 8). If no colleague: [[client_name]] is only the finance provider; the order issue is resolved with the merchant; ask for any complaint or ticket number. Pay today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. After two refusals, the dispute closing (dispute).",
+    "b121": "first the colleague check with reason dispute (section 8). No colleague: [[client_name]] is only the finance provider; the order issue is resolved with the merchant; ask for any complaint or ticket number. Pay today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. After two refusals, the dispute closing (dispute).",
+    "npa": "the colleague check with reason dispute (section 8). No colleague: [[client_name]] is only the finance provider; the order issue is resolved with the merchant; ask for any complaint or ticket number. Pay today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. After two refusals, the dispute closing (dispute)."
+  }
 }
