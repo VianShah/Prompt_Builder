@@ -44,8 +44,21 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Anita v1 (Sarvam v35)"
+    },
+    {
+      "at": "2026-12-02T13:30:40.437Z",
+      "by": "library",
+      "action": "wording for 5 later buckets"
     }
   ],
-  "updatedAt": "2026-12-02T13:26:36.049Z",
-  "createdAt": "2026-12-02T13:26:36.049Z"
+  "updatedAt": "2026-12-02T13:30:40.437Z",
+  "createdAt": "2026-12-02T13:26:36.049Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b31": "The overdue paid today, through the Pay Now link you send, while you stay on the line. With a low score, future home and personal loans come at a higher interest rate, if they are approved at all.",
+    "b61": "The overdue paid today, through the Pay Now link you send, while you stay on the line. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b91": "The overdue paid today, through the Pay Now link you send, while you stay on the line. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b121": "The overdue paid today, through the Pay Now link you send, while you stay on the line. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "npa": "The overdue paid today, through the Pay Now link you send, while you stay on the line. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy."
+  }
 }
