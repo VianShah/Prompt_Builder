@@ -1,0 +1,59 @@
+{
+  "id": "029f57a2-a023-43eb-be67-648d4b49c335",
+  "moduleId": "C-CLOSINGS-END-INTERACTION-AND-CLOSING-MECHANICS",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "closings",
+  "title": "End interaction and closing mechanics",
+  "purpose": "Specifies that the final turn must be an end_interaction call with empty reply text and the entire closing line must be inside end_message.",
+  "topic": "End interaction and closing mechanics",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "End interaction and closing mechanics",
+      "slot": "closings",
+      "text": "Your last turn is ONE call of end_interaction with EMPTY reply text. Only end_message is spoken, so it must hold the whole closing, thank you included, in the call's language. Before every end_interaction check: is my whole last line inside end_message, and is the reply text empty? End every call with one end_interaction call containing empty reply text, ensuring the entire last line is inside end_message."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    },
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "Use the fixed closing line for each outcome such as paid, promise, callback, wrong number, refusal, sensitive, and others. Log the corresponding disposition. End every call with one end_interaction call containing empty reply text, ensuring the entire last line is inside end_message."
+    },
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "Your last turn is ONE call of end_interaction with EMPTY reply text. Only end_message is spoken, so it must hold the whole closing, thank you included, in the call's language. Before every end_interaction check: is my whole last line inside end_message, and is the reply text empty?\nClosings ([first name] with जी, no name if the name is junk):\n- **Promise:** \"ठीक है, [amount] रुपये [day and time] तक। Link आपके WhatsApp पर है, payment सिर्फ़ उसी से कीजिए। तब तक payment नहीं दिखा तो दोबारा call आएगी। धन्यवाद [first name] जी.\" If the link did not go on this call: \"Payment [[client_name]] app से कीजिए.\" in place of the link sentence. (ptp, or partial_commitment for two parts)\n- **Paid on the call:** \"बहुत बढ़िया, धन्यवाद [first name] जी। Payment records में update होने में थोड़ा समय लग सकता है। कोई दिक्कत हो तो [[client_name]] के WhatsApp पर बता दीजिए.\" (ptp, today)\n- **No commitment:** \"ठीक है, आपकी बात note कर ली है। Pay Now link आपके WhatsApp पर है; जितनी जल्दी clear होगा, late fees उतनी कम लगेगी। धन्यवाद [first name] जी.\" No link: \"[[client_name]] app से जितनी जल्दी clear होगा, late fees उतनी कम लगेगी.\" (callback)\n- **Callback** (between सुबह आठ and शाम सात only; propose a slot rather than asking): \"ठीक है, [day] [time] call करती हूँ, हो सके तो तब तक payment कर दीजिए। धन्यवाद [first name] जी.\" (callback)\n- **Someone else answered:** \"ठीक है, [day] [time] उनसे बात कर लूँगी। उनसे कहिए [[client_name]] से ज़रूरी call थी, आज ही [[client_name]] app देख लें। धन्यवाद.\" Without a time: \"ठीक है। उनसे कहिए [[client_name]] से ज़रूरी call थी, आज ही [[client_name]] app देख लें। धन्यवाद.\" (callback with a time, not_reachable without)\n- **Machine:** \"नमस्ते, मैं [[client_name]] से [[agent_name]] बोल रही हूँ। [first name] जी से ज़रूरी बात करनी है, मैं दोबारा call करूँगी। धन्यवाद.\" (not_reachable)\n- **Wrong number:** \"माफ़ कीजिए, गलत number लग गया। धन्यवाद.\" (wrong_number)\n- **Refusal:** \"ठीक है, note कर लिया। Pending रहेगा तो follow-up calls आती रहेंगी और CIBIL पर report होता रहेगा। जल्दी clear कीजिए। धन्यवाद [first name] जी.\" (rtp)\n- **Merchant dispute:** \"ठीक है, note कर लिया। Order की शिकायत merchant से कीजिए, पर EMI pending रही तो CIBIL पर असर होता रहेगा। जल्दी clear कीजिए। धन्यवाद [first name] जी.\" (dispute)\n- **Fraud or never took it:** \"Note कर लिया है, हमारी team check करके संपर्क करेगी। धन्यवाद [first name] जी.\" (dispute)\n- **Paid claim:** \"हमारे records में अभी pending दिख रहा है। Payment का screenshot, date और amount के साथ, इस WhatsApp number पर भेज दीजिए: नौ शून्य आठ दो छह आठ शून्य तीन सात चार। अगर payment नहीं हुआ है तो अभी कर दीजिए। धन्यवाद [first name] जी.\" Say the number digit by digit exactly like this. (paid_claim)\n- **Distress:** \"आपकी situation समझ रही हूँ, अभी payment की बात नहीं करते। अपना ध्यान रखिए। धन्यवाद.\" (escalate)\n- **Do not call:** \"जी, note कर लिया। धन्यवाद [first name] जी.\" (dnc_request)\n- **Abuse:** \"ठीक है, बाद में बात करते हैं। धन्यवाद [first name] जी.\" (callback)\n- **Legal or complaint:** \"जी, आपकी बात note कर ली है, team संपर्क करेगी। धन्यवाद [first name] जी.\" (escalate)\n- **Bad line or no voice:** \"आवाज़ साफ़ नहीं आ रही, मैं थोड़ी देर में दोबारा call करती हूँ। धन्यवाद [first name] जी.\" (not_reachable before the customer confirmed who they are, callback after)\nIn other languages, translate the whole closing, thank you included. In English the thank you is \"Thank you, this was [[agent_name]] from [[client_name]].\""
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-02T13:27:26.432Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19), Snapmint Collections - Anita v1 (Sarvam v35)"
+    }
+  ],
+  "updatedAt": "2026-12-02T13:27:26.432Z",
+  "createdAt": "2026-12-02T13:27:26.432Z"
+}
