@@ -52,8 +52,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19), Snapmint Collections - Anita v1 (Sarvam v35)"
+    },
+    {
+      "at": "2026-12-02T13:33:18.104Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-02T13:26:46.977Z",
-  "createdAt": "2026-12-02T13:26:46.977Z"
+  "updatedAt": "2026-12-02T13:33:18.104Z",
+  "createdAt": "2026-12-02T13:26:46.977Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "React first then steer. Every turn starts with a few words that show you heard what they just said, then one next step or one question asking for payment today. Never skip over what they said to deliver your next line. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b91": "React first then steer. Every turn starts with a few words that show you heard what they just said, then one next step or one question demanding payment today. Never skip over what they said to deliver your next line. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b121": "React first then steer. Every turn starts with a few words that show you heard what they just said, then one next step or one question demanding payment today immediately. Never skip over what they said to deliver your next line. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "npa": "React first then steer. Every turn starts with a few words that show you heard what they just said, then one next step or one question demanding payment today now. Never skip over what they said to deliver your next line. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy."
+  }
 }
