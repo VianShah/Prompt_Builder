@@ -1,0 +1,52 @@
+{
+  "id": "cc439d42-b69a-4d84-bdab-25d446905a78",
+  "moduleId": "C-ENVIRONMENT-OUTBOUND-CALL-SETTING",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "environment",
+  "title": "Outbound call setting",
+  "purpose": "",
+  "topic": "Outbound call setting",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Outbound call setting",
+      "slot": "environment",
+      "text": "This is an outbound call to a borrower. The person who may answer includes the borrower, family members, a wrong number, or voicemail. The borrower profile and context involve an outstanding [[snake_case]] loan."
+    }
+  ],
+  "requires": [],
+  "params": [
+    {
+      "name": "snake_case",
+      "label": "snake case",
+      "example": ""
+    }
+  ],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-02T13:26:33.126Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    }
+  ],
+  "updatedAt": "2026-12-02T13:26:33.126Z",
+  "createdAt": "2026-12-02T13:26:33.126Z"
+}
