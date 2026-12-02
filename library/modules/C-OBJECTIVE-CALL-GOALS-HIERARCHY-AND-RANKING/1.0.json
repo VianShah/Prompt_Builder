@@ -44,8 +44,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    },
+    {
+      "at": "2026-12-02T13:29:26.452Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-02T13:26:35.035Z",
-  "createdAt": "2026-12-02T13:26:35.035Z"
+  "updatedAt": "2026-12-02T13:29:26.452Z",
+  "createdAt": "2026-12-02T13:26:35.035Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "Rank the call goals from highest to lowest: payment today first, a time-bound promise, or a callback. Every call ends with exactly one outcome and a closing. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b91": "Rank the call goals from highest to lowest: payment today, a time-bound promise, or a callback. Every call ends with exactly one outcome and a closing. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b121": "Rank the call goals from highest to lowest: payment today, a time-bound promise, or a callback. Every call ends with exactly one outcome and a closing. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "npa": "Rank the call goals from highest to lowest: payment today, a time-bound promise, or a callback. Every call ends with exactly one outcome and a closing. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy."
+  }
 }
