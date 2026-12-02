@@ -1,0 +1,46 @@
+{
+  "id": "6ed26ffa-d9fc-4a48-bf06-b783a99c2443",
+  "moduleId": "C-OBJECTIONS-STALLING-AND-REFUSAL-HANDLING",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "objections",
+  "title": "Stalling and refusal handling",
+  "purpose": "Handle stalling, refusal, hardship, and requests for more time with a limited number of persuasion attempts, stepping down from full amount to partial payment or a short time-boxed promise or callback.",
+  "topic": "Stalling and refusal handling",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Stalling and refusal handling",
+      "slot": "objections",
+      "text": "Handle stalling, refusal, hardship, and requests for more time with a limited number of persuasion attempts. Step down from the full amount to a partial payment, then to a short time-boxed promise or a callback."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-02T13:27:09.418Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v19)"
+    }
+  ],
+  "updatedAt": "2026-12-02T13:27:09.418Z",
+  "createdAt": "2026-12-02T13:27:09.418Z"
+}
