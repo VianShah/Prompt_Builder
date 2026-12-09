@@ -80,10 +80,20 @@ Set each agent's type under **Agents and their type** on the Library page. Linki
 
 **A type with no library yet** (e.g. the first sales agents) isn't blocked: New prompt uses the standard structure for that type, and Review offers **Draft the sections with AI** (from the client details and any documents added), marking missing details `[CONFIRM: …]`. Once those agents are live, *Derive from agents* and *Build from agents* turn them into the library.
 
-**New prompt** has three steps:
-1. **Client:** type, client, agent name, product, objective.
-2. **Source:** a live agent (its greeting and rules fill the sections) or a clean slate (the structure, empty).
-3. **Review:** the Greeting and every section. Add rules from the library, or **Use the best modules** (the AI picks the best-fitting rule per section and says why). **Refine** tailors a rule to this client and saves it to the library as a variant. Checks flag an empty greeting or required section, unfilled `[[placeholders]]`, a rule that names another client, and open questions, each with its own fix (draft the section, fill the placeholders, replace the name…). They never block saving: open items are kept with the draft and listed on its Prompt tab. Questions from AI drafting sit beside their rules, never in the rule text; answering one rewrites that rule. In any empty box with an "e.g." example, **Tab** puts the example in.
+**New prompt** has four steps. Every rule, wherever it comes from, is tailored to the client and arrives in Review as a proposal to accept, modify or reject.
+1. **Client:** type, client name and objective (required), agent name, product, policy notes, languages and voice. Collections also sets the bucket (who is called), the **persona and pressure style** (chosen on its own: any bucket can take any persona) and the consequence and benefit lines this lender allows (used in any bucket once ticked).
+2. **Source:**
+   - **Recommended from the library** (default): the AI scores every library rule per section against the objective, product, persona and languages (a fit score with a reason), picks the best, tailors them, and writes a new rule where the library's best fit is weak (marked *AI-written*, never as library).
+   - **A template or live agent:** cards show how well each matches the client (from its Library profile). Its rules and greeting are copied, the other client's names replaced, and every rule rewritten for this client; the AI marks each one *fits*, *check this* or *suggests dropping*, with the reason. The text before tailoring stays one click away (**Original**).
+   - **Clean slate:** empty sections, each showing its best library rules for the objective, one click to add (and tailor).
+3. **Review:** every rule shows its kind (compliance, questionnaire, objection handling, negotiation, persona, flow, closing…) and can be filtered by it. **Accept**, **Reject** (kept greyed, with Undo) or **Modify**; bulk buttons accept the ones the AI says fit or reject the ones it would drop. **Recommend from library** can be run any time. **Refine** tailors a rule and saves it to the library as a variant. Checks flag an empty greeting or required section, rules not reviewed yet, unfilled `[[placeholders]]`, unknown `{{variables}}`, a rule that names another client, and open questions, each with its own fix. They never block saving: open items are kept with the draft.
+4. **Knowledge base:** add product and compliance documents (files, folders or pasted text). Product facts and FAQs go into this agent's knowledge base; **Turn these documents into rules** sends compliance and policy rules to Review as proposals. Name and describe the knowledge base (the agent picks a knowledge base by these), **Download for Sarvam (.md)** to attach in the agent's Settings, and the lookup section (when to call the knowledge base query tool with `knowledge_base` and `query`, how to answer, what to say when nothing comes back) is written into the prompt. The knowledge base is saved with the draft, and **Finalize** starts from it.
+
+Rejected rules are left out of the saved prompt. In any empty box with an "e.g." example, **Tab** puts the example in.
+
+**Library cards.** Best-practice agents are cards showing persona, buckets, languages, voice and objective, filterable by each and by pressure line. Click a card for the full profile (objective, how it drives the call, persona and tone, product, buckets, pressure lines, the rules it abides by), read by the AI from its prompt or edited by hand, and **New prompt from this agent**. Library rules show their kind and the persona of the agents they came from, with filters for both.
+
+**Older agents are unchanged.** The persona-led firmness and any-bucket pressure lines apply to agents built with New prompt from this release. Agents built before keep the bucket's firmness and the bucket limits on pressure lines.
 
 ### Module library (in git)
 

@@ -61,6 +61,7 @@ const bucketT = id => (BUCKETS.find(b=>b.id===id)||{t:id}).t;
 const leverById = id => LEVERS.find(l=>l.id===id);
 // The persona a bucket starts with: firmer as the bucket gets later.
 const PERSONA_BY_HEAT = {1:"friendly",2:"firm",3:"firm",4:"urgency",5:"pushy",6:"pushy"};
+// Only a suggestion when the bucket is picked: the persona is chosen on its own and any bucket can take any persona.
 const personaForBucket = id => PERSONA_BY_HEAT[(BUCKETS.find(b=>b.id===id)||{heat:2}).heat] || "firm";
 
 const PERSONAS = [
@@ -240,8 +241,13 @@ const BLOCKS = [
   {id:"FLOW-PARTIAL-ACCEPT", sec:"flows", layer:"L3", src:"SMFG", t:"Partial: accept only if offered", edit:"toggle", when:c=>!pol(c).proposePartial,
    text:()=>`Never propose a partial amount. If the customer offers one, accept it, confirm the date for the balance, and record partial_ptp.`},
   {id:"FLOW-PERSUADE", sec:"flows", layer:"L5", src:"Bucket × levers", t:"Persuasion cycle", edit:"generated", when:()=>true,
-   text:c=>{const heat=bucketHeat(c.bucket), p=pol(c);
-    const allowed=(p.levers&&p.levers.length?p.levers:DEFAULT_LEVERS).map(leverById).filter(Boolean).filter(l=>l.from<=heat);
+   text:c=>{const pre=bucketHeat(c.bucket)<=1, per=personaById(c.persona), chosen=per&&pol(c).leversAnyBucket&&c.persona!==personaForBucket(c.bucket), heat=pre?1:(chosen?per.heat:bucketHeat(c.bucket)), p=pol(c);
+    // How firm the agent is comes from its persona, not the bucket: a Bucket 3 agent can be friendly and a
+    // Bucket 2 agent pushy. This applies to agents built with New prompt (policy.leversAnyBucket); older
+    // agents, and a persona left at the bucket's usual one, keep the bucket's firmness as before.
+    // The levers are the ones chosen for this lender, whatever the bucket.
+    // Agents built with New prompt (anyBucket) use every ticked line in any bucket; older agents keep the bucket limits.
+    const allowed=(p.levers&&p.levers.length?p.levers:DEFAULT_LEVERS).map(leverById).filter(Boolean).filter(l=>p.leversAnyBucket?true:l.from<=bucketHeat(c.bucket));
     const carrots=allowed.filter(l=>l.carrot), sticks=allowed.filter(l=>l.stick);
     if(heat<=1) return [`Persuasion (pre-due): remind, don't press. One line, then confirm the payment will go through by the due date.`,
       ...carrots.map((l,i)=>`- Benefit ${i+1}: "${l.carrot}"`), `Never use consequence lines before the due date.`].join("\n");

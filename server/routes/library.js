@@ -1,11 +1,14 @@
-// The rule library per agent type, and the 3-step New prompt built on it.
+// The rule library per agent type, and the 4-step New prompt built on it.
 //   GET  /library/:type                     skeleton, library entries, built-in blocks, agents of the type
 //   POST /library/:type/skeleton/derive     AI proposes the skeleton from the live agents (nothing saved)
 //   PUT  /library/:type/skeleton            save the confirmed skeleton
 //   POST /library/:type/extract/start       background job: every agent's prompt -> rules -> merged -> drafts
 //   GET  /library/:type/extract/status
 //   POST /library/:type/from-docs           AI drafts skeleton + rules from documents (types with no agents)
-//   POST /library/:type/source              a live agent's prompt split into the skeleton's sections
+//   POST /library/:type/source              a live agent's prompt split into the skeleton's sections, tailored to the new client
+//   POST /library/:type/recommend           library rules ranked for the client's objective, the best tailored, AI rules where weak
+//   POST /library/:type/adapt               tailor hand-picked rules to the new client
+//   POST|PUT /library/:type/agents/:id/profile   a best-practice agent's card profile (read by AI / edited)
 //   POST /library/:type/best                the best-fitting rules for a new agent, per section
 //   POST /library/:type/refine              tailor one rule to the new agent; saved to the library as a variant
 //   POST /library/:type/refine-batch        apply every answered drafting question in one AI call
@@ -52,7 +55,15 @@ async function entriesOf(type) {
 // Agents of this type that have a prompt in the builder.
 async function agentsOf(type) {
   const [agents, prompts] = await Promise.all([db.list('agents'), db.list('prompts')]);
-  return agents.filter(a => agentTypeOf(a) === type).map(a => ({ id: a.id, name: a.name, client: a.client || '', hasPrompt: prompts.some(p => p.agentId === a.id), bestPractice: !!a.bestPractice, bucket: a.bucket || 'b1', bestVersion: a.bestVersion || null, newest: a.sarvamNewest || null }));
+  return agents.filter(a => agentTypeOf(a) === type).map(a => { const p = prompts.find(x => x.agentId === a.id);
+    return { id: a.id, name: a.name, client: a.client || '', hasPrompt: !!p, bestPractice: !!a.bestPractice, bucket: a.bucket || 'b1', bestVersion: a.bestVersion || null, newest: a.sarvamNewest || null, profile: profileOf(a, p) }; });
+}
+// The card profile of an agent: the one read by the AI or edited, else what New prompt recorded when it was built.
+function profileOf(a, p) {
+  if (a.profile) return a.profile;
+  const i = (p && p.info) || null;
+  if (!i || !(i.objective || i.persona)) return null;
+  return { objective: i.objective || '', summary: '', persona: i.persona || '', tone: '', pressure: Array.isArray(i.levers) ? i.levers : [], buckets: i.bucket ? [i.bucket] : [], languages: i.languages || [], voice: i.gender || '', product: i.product || '', rules: [], by: 'new-prompt' };
 }
 
 // Built-in blocks (collections only), placed into the skeleton's sections by name.
@@ -81,7 +92,7 @@ function cfgFrom(info) {
   if (i.callingAs === 'agency') { c.client.callingAs = 'agency'; c.client.agency = i.agency || ''; }
   if (i.bucket && PB.BUCKETS.some(b => b.id === i.bucket)) c.bucket = i.bucket;
   // Levers this agent may use, and a persona that gets firmer with the bucket.
-  if (Array.isArray(i.levers)) c.policy.levers = i.levers.filter(l => PB.leverById(l));
+  if (Array.isArray(i.levers)) { c.policy.levers = i.levers.filter(l => PB.leverById(l)); c.policy.leversAnyBucket = true; }
   c.persona = PB.personaById(i.persona) ? i.persona : PB.personaForBucket(c.bucket);
   return c;
 }
@@ -94,13 +105,20 @@ function builtinsFor(type, sk, info) {
     ref: `B:${b.id}`, builtin: true, id: b.id, title: b.t, section: builtinSection(sk, b.sec), layer: b.layer, locked: b.edit === 'locked', src: b.src, text: sarvamVars(String(b.text(c)).trim()),
   }));
 }
-const entryView = m => ({ byBucket: m.byBucket || {}, fromBucket: m.fromBucket || null, bucketSame: !!m.bucketSame, ref: `M:${m.id}`, id: m.id, moduleId: m.moduleId, v: m.v, title: m.title, purpose: m.purpose || '', section: m.section || null, status: m.status, origin: m.origin || 'extracted',
+// What a library entry is about (category) and what its source agents are like (persona, languages,
+// buckets), so the library can be filtered and ranked by more than the bucket.
+function entryTags(m, agentDocs) {
+  const prof = (m.sourceAgents || []).map(a => (agentDocs.find(x => x.id === a.id) || {}).profile).filter(Boolean);
+  const u = k => [...new Set(prof.flatMap(p => p[k] || []))];
+  return { category: m.category || lt.categoryOf({ section: m.section, title: m.title, text: m.rules && m.rules[0] && m.rules[0].text }), personas: [...new Set(prof.map(p => p.persona).filter(Boolean))], languages: u('languages'), buckets: [...new Set([...u('buckets'), ...(m.fromBucket ? [m.fromBucket] : [])])], tones: [...new Set(prof.map(p => p.tone).filter(Boolean))] };
+}
+const entryView = (m, agentDocs = []) => ({ tags: entryTags(m, agentDocs), byBucket: m.byBucket || {}, fromBucket: m.fromBucket || null, bucketSame: !!m.bucketSame, ref: `M:${m.id}`, id: m.id, moduleId: m.moduleId, v: m.v, title: m.title, purpose: m.purpose || '', section: m.section || null, status: m.status, origin: m.origin || 'extracted',
   agents: (m.sourceAgents || []).map(a => a.name), variantOf: m.variantOf || null, alternatives: (m.alternatives || []).length, rules: (m.rules || []).map(x => ({ id: x.id, title: x.title, text: x.text })) });
 
 r.get('/library/:type', h(async (req, res) => {
   const type = typeOf(req);
   const [sk, entries, agents] = await Promise.all([skeletonFor(type), entriesOf(type), agentsOf(type)]);
-  res.json({ type, skeleton: sk, entries: entries.map(entryView), builtins: builtinsFor(type, sk, {}), agents, job: jobs[type] || null });
+  res.json({ type, skeleton: sk, entries: entries.map(m => entryView(m, agents)), builtins: builtinsFor(type, sk, {}), agents, job: jobs[type] || null, categories: lt.CATEGORY_T });
 }));
 
 // What a job may learn from: only the agents ticked as best practice, never "everything".
@@ -289,10 +307,34 @@ r.post('/library/:type/from-docs/save', h(async (req, res) => {
 }));
 
 // ---------- New prompt ----------
-// Start from a live agent: its prompt placed into the skeleton's sections (by headings; AI when headings don't match).
+// The other client's names come out of copied text first (never left to the AI alone), then the new
+// client's names go in. Unknown values stay as [[placeholders]] for the engineer.
+function rebrand(text, names, info) {
+  const i = info || {};
+  return examples.anonymise(text, names)
+    .replace(/\[client\]/g, i.client ? i.client : '[[client_name]]').replace(/\[agent name\]/g, i.agentName ? i.agentName : '[[agent_name]]')
+    .replace(/\[\[client_name\]\]/g, m => i.client || m).replace(/\[\[agent_name\]\]/g, m => i.agentName || m)
+    .replace(/\[link\]/g, '[[payment_link]]').replace(/\[number\]/g, '[[number]]');
+}
+const aiOn = () => { try { return require('../lib/llm').available().length > 0; } catch (_) { return false; } };
+// Tailor rules to the new client. Without AI (or if it fails) the rules come back rebranded only, marked for review.
+const fillKnown = (t, i) => String(t).replace(/\[\[client_name\]\]/g, m => (i && i.client) || m).replace(/\[\[agent_name\]\]/g, m => (i && i.agentName) || m);
+async function tailor(rules0, info, from, signal) {
+  if (!rules0.length) return { rules: [], via: 'none' };
+  // The new client's own name and agent name always go in, with or without AI.
+  const rules = rules0.map(x => ({ ...x, text: fillKnown(x.text, info) }));
+  if (aiOn()) {
+    try { const out = await lt.adaptRules({ rules, info, from, signal }); return { rules: out.rules, via: 'ai', provider: out.provider }; }
+    catch (e) { if (e.code === 'cancelled') throw e; return { rules: rules.map(x => ({ id: x.id, text: x.text, decision: 'review', reason: `Not tailored: ${e.publicMessage || e.message}`, category: lt.categoryOf(x), adapted: false })), via: 'failed', error: e.publicMessage || e.message }; }
+  }
+  return { rules: rules.map(x => ({ id: x.id, text: x.text, decision: 'review', reason: 'No AI model is configured, so only the names were changed. Check it for this client.', category: lt.categoryOf(x), adapted: false })), via: 'names' };
+}
+// Start from a live agent: its prompt placed into the skeleton's sections (by headings; AI when headings
+// don't match), the old client's names replaced, and every rule tailored to the new client (adapt: false skips that).
 r.post('/library/:type/source', h(async (req, res) => {
   const type = typeOf(req), sk = await skeletonFor(type);
-  const t = await agentText(String((req.body || {}).agentId || ''));
+  const body = req.body || {}, info = body.info || {};
+  const t = await agentText(String(body.agentId || ''));
   // A live agent is read at its newest committed Sarvam version. A template keeps its approved wording.
   let sarvamVersion = null, fresher = false;
   if (!t.agent.template) {
@@ -302,12 +344,106 @@ r.post('/library/:type/source', h(async (req, res) => {
   const placed = Object.values(split.sections).flat().join('').length, total = t.text.length || 1;
   // One rule per paragraph, so each can be kept, refined or removed on its own.
   const paras = v => v.flatMap(x => x.split(/\n\s*\n/)).map(x => x.trim()).filter(Boolean);
-  let sections = Object.fromEntries(Object.entries(split.sections).map(([k, v]) => [k, paras(v).map(text => ({ text, from: { agent: t.agent.name } }))])), via = 'headings';
+  let sections = Object.fromEntries(Object.entries(split.sections).map(([k, v]) => [k, paras(v).map(text => ({ text }))])), via = 'headings';
   if (placed / total < 0.7) {
-    try { const out = await lt.extractRules({ skeleton: sk, agent: t.agent.name, client: t.agent.client, text: t.text }); sections = Object.fromEntries(sk.sections.map(s => [s.id, out.rules.filter(x => x.section === s.id).map(x => ({ text: x.text, title: x.title, from: { agent: t.agent.name } }))])); via = 'ai'; }
-    catch (e) { if (split.unplaced.length) sections[sk.sections[0].id] = [...(sections[sk.sections[0].id] || []), ...split.unplaced.map(text => ({ text, from: { agent: t.agent.name } }))]; }
+    try { const out = await lt.extractRules({ skeleton: sk, agent: t.agent.name, client: t.agent.client, text: t.text }); sections = Object.fromEntries(sk.sections.map(s => [s.id, out.rules.filter(x => x.section === s.id).map(x => ({ text: x.text, title: x.title }))])); via = 'ai'; }
+    catch (e) { if (split.unplaced.length) sections[sk.sections[0].id] = [...(sections[sk.sections[0].id] || []), ...split.unplaced.map(text => ({ text }))]; }
   }
-  res.json({ agent: { id: t.agent.id, name: t.agent.name, template: !!t.agent.template }, greeting: t.greeting, sections, via, variables: [...new Set((t.text.match(/\{\{\s*(\w+)\s*\}\}/g) || []).map(x => x.replace(/[{}\s]/g, '')))].slice(0, 60), sarvamVersion, fresher });
+  // The same client's own agent may keep its names; any other client's are always replaced.
+  const sameClient = info.client && t.agent.client && String(info.client).trim().toLowerCase() === String(t.agent.client).trim().toLowerCase();
+  const names = examples.namesOf(t.prompt, t.agent, t.text);
+  const flat = []; Object.entries(sections).forEach(([sec, list]) => list.forEach((x, n) => flat.push({ id: `${sec}#${n}`, section: sec, title: x.title || '', text: sameClient ? x.text : rebrand(x.text, names, info) })));
+  const greeting = sameClient ? t.greeting : rebrand(t.greeting || '', names, info);
+  const ac = new AbortController(); res.on('close', () => { if (!res.writableEnded) ac.abort(); });
+  // The greeting is tailored with the rules: it names the lender and the agent first thing on the call.
+  const withGreet = greeting.trim() ? [{ id: 'greeting', section: 'greeting', title: 'Greeting (first line spoken)', text: greeting }, ...flat] : flat;
+  const tl = body.adapt === false ? { rules: flat.map(x => ({ id: x.id, text: x.text, decision: 'review', reason: 'Copied as it is.', category: lt.categoryOf(x), adapted: false })), via: 'off' } : await tailor(withGreet, info, `${t.agent.name}${t.agent.client ? `, client ${t.agent.client}` : ''}`, ac.signal);
+  if (ac.signal.aborted) return;
+  const byId = new Map(tl.rules.map(x => [String(x.id), x]));
+  const g = byId.get('greeting');
+  const out = Object.fromEntries(sk.sections.map(s => [s.id, flat.filter(x => x.section === s.id).map(x => { const a = byId.get(x.id) || {}; return { text: a.text || x.text, title: x.title, from: { agent: t.agent.name }, decision: a.decision || 'review', reason: a.reason || '', category: a.category || lt.categoryOf(x), original: a.adapted ? x.text : null }; })]));
+  res.json({ agent: { id: t.agent.id, name: t.agent.name, client: t.agent.client || '', template: !!t.agent.template }, greeting: g && g.adapted ? g.text : greeting, greetingNote: g && g.adapted ? g.reason : '', sections: out, via, tailored: tl.via, tailorError: tl.error || null,
+    variables: [...new Set((t.text.match(/\{\{\s*(\w+)\s*\}\}/g) || []).map(x => x.replace(/[{}\s]/g, '')))].slice(0, 60), sarvamVersion, fresher, sameClient: !!sameClient });
+}));
+
+// Candidates for a new agent, per section: library entries (with the tags of the agents they came from) and built-ins.
+async function candidatesFor(type, sk, info) {
+  const agents = await agentsOf(type), candidates = {};
+  const add = (sec, c) => (candidates[sec] = candidates[sec] || []).push(c);
+  (await entriesOf(type)).filter(m => m.section && (m.rules || []).length).forEach(m => { const tg = entryTags(m, agents);
+    add(m.section, { ref: `M:${m.id}`, title: m.title, purpose: m.purpose, text: pickWording(m, info), agents: (m.sourceAgents || []).map(a => a.name), status: m.status, tagsObj: tg,
+      tags: [tg.category, tg.personas.length && `persona ${tg.personas.join('/')}`, tg.languages.length && tg.languages.join('/'), tg.buckets.length && `buckets ${tg.buckets.join('/')}`].filter(Boolean).join(' · ') }); });
+  builtinsFor(type, sk, info).forEach(b => add(b.section, { ref: b.ref, title: b.title, purpose: `Built-in (${b.src})`, text: b.text, agents: [], status: 'approved', tags: lt.categoryOf(b), tagsObj: { category: lt.categoryOf(b) } }));
+  return candidates;
+}
+// The wording of an entry for this agent's pressure: the persona sets how firm, not the bucket. A firmer
+// wording written for a later bucket is used only when the chosen persona is at least that firm.
+function pickWording(m, info) {
+  const base = (m.rules || []).map(x => x.text).join('\n\n'), by = m.byBucket || {}, i = info || {};
+  const p = PB.personaById(i.persona), heat = p ? p.heat : PB.bucketHeat(i.bucket || 'b1');
+  const fit = PB.BUCKETS.filter(b => !b.legacy && by[b.id] && b.heat <= (heat >= 5 ? 6 : heat)).sort((a, b) => b.heat - a.heat)[0];
+  const from = PB.bucketHeat(m.fromBucket || 'b1');
+  return fit && fit.heat > from ? by[fit.id] : base;
+}
+
+// Recommended from the library, for THIS client's objective: every candidate scored per section, the ones
+// to use tailored to the client, and an AI-written rule where the library is weak. Nothing is added by itself:
+// the browser shows each as a proposal to accept, change or reject.
+r.post('/library/:type/recommend', h(async (req, res) => {
+  const type = typeOf(req), sk = await skeletonFor(type);
+  const info = { ...((req.body || {}).info || {}), type };
+  const candidates = await candidatesFor(type, sk, info);
+  const local = Object.fromEntries(Object.entries(candidates).map(([sec, list]) => [sec, list.map(c => ({ ref: c.ref, fit: lt.localFit(c, info), reason: 'Ranked by the words it shares with the client details (no AI).' })).sort((a, b) => b.fit - a.fit)]));
+  if (!aiOn()) return res.json({ via: 'local', sections: Object.fromEntries(sk.sections.map(s => [s.id, { ranked: local[s.id] || [], use: (local[s.id] || []).slice(0, 1).map(x => x.ref), suggest: null, note: 'No AI model is configured: ranked by shared words only.', weak: false, best: (local[s.id] || [{}])[0].fit || 0 }])), rules: {} });
+  const ac = new AbortController(); res.on('close', () => { if (!res.writableEnded) ac.abort(); });
+  const rec = await lt.recommend({ skeleton: sk, info, candidates, signal: ac.signal });
+  if (ac.signal.aborted) return;
+  // Sections the AI left out keep the quick ranking.
+  sk.sections.forEach(s => { if (!rec.sections[s.id]) rec.sections[s.id] = { ranked: local[s.id] || [], use: [], suggest: null, note: '', weak: !(local[s.id] || []).length, best: 0 }; });
+  const all = new Map(Object.values(candidates).flat().map(c => [c.ref, c]));
+  const picks = []; Object.entries(rec.sections).forEach(([sec, x]) => x.use.forEach(ref => { const c = all.get(ref); if (c) picks.push({ id: `${sec}|${ref}`, section: sec, title: c.title, text: c.text, ref }); }));
+  const tl = (req.body || {}).tailor === false ? { rules: [] } : await tailor(picks, info, null, ac.signal);
+  if (ac.signal.aborted) return;
+  const byId = new Map(tl.rules.map(x => [String(x.id), x])), rules = {};
+  picks.forEach(p => { const a = byId.get(p.id) || {}, rk = rec.sections[p.section].ranked.find(y => y.ref === p.ref) || {};
+    (rules[p.section] = rules[p.section] || []).push({ ref: p.ref, title: p.title, text: a.text || p.text, original: a.adapted ? p.text : null, decision: a.decision || 'review', reason: rk.reason || '', change: a.reason || '', category: a.category || lt.categoryOf(p), fit: rk.fit || null, agents: all.get(p.ref).agents }); });
+  res.json({ via: 'ai', sections: rec.sections, rules, tailored: tl.via || 'off', provider: rec.provider });
+}));
+
+// Tailor rules picked by hand (from the library, a document or a suggestion) to the new client.
+r.post('/library/:type/adapt', h(async (req, res) => {
+  const type = typeOf(req);
+  const { rules, info } = req.body || {};
+  const list = (Array.isArray(rules) ? rules : []).filter(x => x && String(x.text || '').trim()).slice(0, 60).map((x, n) => ({ id: String(x.id || n), section: String(x.section || ''), title: String(x.title || ''), text: String(x.text) }));
+  if (!list.length) throw fail(400, 'No rules to tailor.');
+  const ac = new AbortController(); res.on('close', () => { if (!res.writableEnded) ac.abort(); });
+  const tl = await tailor(list, { ...(info || {}), type }, null, ac.signal);
+  if (ac.signal.aborted) return;
+  res.json({ rules: tl.rules, via: tl.via, error: tl.error || null });
+}));
+
+// ---------- best-practice agent profiles (the Library cards) ----------
+const PROFILE_KEYS = ['objective', 'summary', 'persona', 'tone', 'pressure', 'buckets', 'languages', 'voice', 'product', 'rules'];
+r.post('/library/:type/agents/:id/profile', h(async (req, res) => {
+  if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot do this.');
+  typeOf(req);
+  const a = await db.get('agents', req.params.id); if (!a) throw fail(404, 'Unknown agent.');
+  const src = await agentSource(a.id).catch(() => null) || await agentText(a.id);
+  let greeting = ''; try { greeting = (await agentText(a.id)).greeting || ''; } catch (_) { /* none */ }
+  const prof = await lt.agentProfile({ agent: a.name, client: a.client, text: src.text, greeting });
+  const doc = await db.put('agents', { ...(await db.get('agents', a.id)), profile: { ...prof, at: now(), version: src.version || null } });
+  await audit(req.user, 'agent.profile', { agent: a.id, by: 'ai' });
+  res.json(doc.profile);
+}));
+r.put('/library/:type/agents/:id/profile', h(async (req, res) => {
+  if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot do this.');
+  typeOf(req);
+  const a = await db.get('agents', req.params.id); if (!a) throw fail(404, 'Unknown agent.');
+  const b = req.body || {}, cur = a.profile || {};
+  const merged = lt.normProfile({ ...cur, ...Object.fromEntries(PROFILE_KEYS.filter(k => b[k] !== undefined).map(k => [k, b[k]])) });
+  const doc = await db.put('agents', { ...a, profile: { ...merged, by: 'edited', at: now(), editedBy: req.user.email } });
+  await audit(req.user, 'agent.profile', { agent: a.id, by: 'edited' });
+  res.json(doc.profile);
 }));
 
 r.post('/library/:type/best', h(async (req, res) => {
@@ -326,9 +462,12 @@ r.post('/library/:type/best', h(async (req, res) => {
 r.post('/library/:type/draft', h(async (req, res) => {
   if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot do this.');
   const type = typeOf(req), sk = await skeletonFor(type);
-  const { info, docs } = req.body || {};
-  const brief = { name: 'Client details (from New prompt)', text: Object.entries(info || {}).filter(([k, v]) => v && (!Array.isArray(v) || v.length) && !(type === 'sales' && ['bucket', 'callingAs', 'agency'].includes(k))).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join('\n') };
-  const out = await lt.libraryFromDocs({ agentType: type, docs: [brief, ...(Array.isArray(docs) ? docs : [])], skeleton: sk, mode: 'draft' });
+  const { info, docs, docsOnly } = req.body || {};
+  // The client details as the engineer set them, in words (not raw form fields), so the AI drafts for this client.
+  const brief = { name: 'Client details (from New prompt)', text: lt.clientBrief({ ...(info || {}), type }) };
+  const list = Array.isArray(docs) ? docs : [];
+  if (docsOnly && !list.some(d => d && String(d.text || '').trim().length > 50)) throw fail(400, 'Add the documents first.');
+  const out = await lt.libraryFromDocs({ agentType: type, docs: docsOnly ? list : [brief, ...list], skeleton: sk, mode: 'draft' });
   res.json({ rules: out.rules, greeting: out.greeting, provider: out.provider });
 }));
 
@@ -369,7 +508,12 @@ r.post('/library/:type/refine-batch', h(async (req, res) => {
 r.post('/library/:type/compose', h(async (req, res) => {
   if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot create prompts.');
   const type = typeOf(req);
-  const { name, info, greeting, sections, sourceAgentId, issues, questions } = req.body || {};
+  const { name, info, greeting, sections, sourceAgentId, issues, questions, kb } = req.body || {};
+  // The knowledge base built in New prompt: kept with the draft (Finalize starts from it) and exported for Sarvam.
+  const K = kb && typeof kb === 'object' ? kb : {};
+  const kbDoc = { name: String(K.name || '').slice(0, 80), desc: String(K.desc || '').slice(0, 400),
+    facts: (Array.isArray(K.facts) ? K.facts : []).slice(0, 300).map(f => ({ k: String(f.k || '').slice(0, 200), v: String(f.v || '').slice(0, 800), src: String(f.src || '').slice(0, 160), kind: String(f.kind || 'other').slice(0, 20) })),
+    faqs: (Array.isArray(K.faqs) ? K.faqs : []).slice(0, 300).map(f => ({ q: String(f.q || '').slice(0, 300), a: String(f.a || '').slice(0, 800), src: String(f.src || '').slice(0, 160) })) };
   // A draft is always saved, whatever the checks say: open issues and questions are kept with it and shown on its page.
   const secs = (Array.isArray(sections) ? sections : []).map(s => ({ id: String(s.id), title: String(s.title || s.id), rules: (s.rules || []).map(x => String(x.text || '').trim()).filter(Boolean), refs: (s.rules || []).map(x => x.ref).filter(Boolean) })).filter(s => s.rules.length);
   const text = secs.map(s => `## ${s.title}\n\n${s.rules.join('\n\n')}`).join('\n\n');
@@ -379,7 +523,7 @@ r.post('/library/:type/compose', h(async (req, res) => {
   for (const ref of secs.flatMap(s => s.refs)) { if (String(ref).startsWith('M:')) { const m = await db.get('modules', String(ref).slice(2)); if (m) uses.push({ moduleId: m.moduleId, moduleVersion: m.v, docId: m.id }); } else uses.push({ builtin: String(ref).slice(2) }); }
   const prompt = await db.put('prompts', { id: uid(), name: String(name || `${(info && info.client) || 'New'} · ${(info && info.agentName) || 'agent'}`).slice(0, 120), agentId: null, agentType: type, cfg: cfgFrom(info), info: info || {}, createdBy: req.user.email, sourceAgentId: sourceAgentId || null });
   const ver = await db.put('versions', { id: uid(), promptId: prompt.id, v: '1.0', status: 'draft', by: req.user.email, rev: 0, sections: imp.sections, order: imp.order, titles: imp.titles, sarvamText: text, greeting: String(greeting || '').trim(),
-    note: 'Built with New prompt', src: 'New prompt', usesModules: uses,
+    note: 'Built with New prompt', src: 'New prompt', usesModules: uses, kb: kbDoc.facts.length || kbDoc.faqs.length || kbDoc.name ? kbDoc : null,
     openIssues: (Array.isArray(issues) ? issues : []).map(x => ({ t: String(x.t || '').slice(0, 200), d: String(x.d || '').slice(0, 400) })).slice(0, 30),
     openQuestions: (Array.isArray(questions) ? questions : []).map(x => ({ section: String(x.section || '').slice(0, 80), rule: String(x.rule || '').slice(0, 300), ask: String(x.ask || '').slice(0, 300) })).slice(0, 60), skeletonSections: secs.map(s => s.id), history: [{ at: now(), by: req.user.email, action: 'created', note: `New prompt (${type})` }] });
   await db.put('prompts', { ...prompt, latestVersionId: ver.id });

@@ -246,4 +246,167 @@ function splitBySkeleton(text, skeleton) {
   return { sections: out, unplaced: extra };
 }
 
-module.exports = { TYPES, slug, deriveSkeleton, extractRules, mergeSection, bestModules, refineRule, refineWithAnswers, bucketWording, libraryFromDocs, splitBySkeleton };
+// ---------- categories: what a rule is about, so the engineer can accept or drop whole kinds of rules ----------
+const CATEGORIES = [
+  ['compliance', 'Compliance', /complian|rbi|fair practice|disclos|consent|dnd|privacy|third.?part|recovery agent|regulat|never threaten|abusive|harass|8\s*(am|a\.m)|7\s*(pm|p\.m)|calling hours|legal/i],
+  ['questionnaire', 'Questionnaire', /question|verif|identity|right.?party|rpc|eligib|qualif|ask (the customer|for)|confirm (the )?(name|dob|pan)|kyc|income|occupation/i],
+  ['objection', 'Objection handling', /objection|refus|not interested|dispute|already paid|busy|call (me )?later|special case|edge case|angry|complain/i],
+  ['negotiation', 'Negotiation', /negotiat|partial|ladder|settle|waiver|discount|ptp|promise to pay|persua|carrot|stick|lever|consequence|benefit|offer|emi|amount|date/i],
+  ['persona', 'Persona and tone', /persona|tone|voice|speech|speaking|language|pronunc|gender|style|turn length|tts/i],
+  ['knowledge', 'Knowledge base', /knowledge|faq|product fact|fees? and charges|kb|lookup/i],
+  ['closing', 'Closing', /clos|wrap|disposition|end (the )?call|goodbye|thank/i],
+  ['flow', 'Conversation flow', /flow|step|opening|greeting|introduc|objective|environment|context|variable/i],
+];
+const CATEGORY_T = Object.fromEntries([...CATEGORIES.map(([id, t]) => [id, t]), ['other', 'Other']]);
+// Title and section say what a rule governs better than its body, so they are tried first.
+function categoryOf({ section, title, text }) {
+  for (const src of [`${title || ''}`, `${section || ''}`, String(text || '').slice(0, 400)]) for (const [id, , re] of CATEGORIES) if (re.test(src)) return id;
+  return 'other';
+}
+
+// ---------- tailor copied rules to the NEW client ----------
+// Rules from another agent (a live agent or the library) are rewritten for this client: names, product,
+// objective, persona, pressure and languages. Each comes back with a decision for the engineer:
+//   keep   fits as tailored;  review  needs a look (a fact the new client hasn't confirmed);  drop  contradicts the new client.
+// Nothing is decided for the engineer: every rule is shown, with the reason, to accept, change or reject.
+const ADAPT_CHARS = 18000;
+const personaLine = info => { const p = require('../../shared/blocks').personaById(info && info.persona); return p ? `${p.t} (${p.tone}; ${p.q})` : ''; };
+function clientBrief(info) {
+  const i = info || {}, PB = require('../../shared/blocks');
+  const levers = (Array.isArray(i.levers) ? i.levers : []).map(id => (PB.leverById(id) || {}).t).filter(Boolean);
+  return [
+    `Agent type: ${TYPES[i.type] || i.type || ''}`, i.client && `Client (as the agent says it): ${i.client}`, i.legal && `Legal name: ${i.legal}`, i.agentName && `Agent name: ${i.agentName} (${i.gender === 'male' ? 'male' : 'female'} voice)`,
+    i.product && `Product: ${i.product}`, i.objective && `Objective: ${i.objective}`, i.productDesc && `Client policy and notes: ${i.productDesc}`,
+    (i.languages || []).length && `Languages: ${i.languages.join(', ')}`, i.persona && `Persona: ${personaLine(i)}`,
+    i.type !== 'sales' && i.bucket && `Bucket: ${PB.bucketT(i.bucket)}`, i.type !== 'sales' && `Consequence and benefit lines this client allows: ${levers.length ? levers.join(', ') : 'none'}`,
+    i.callingAs === 'agency' && `Calls on behalf of the client as an agency${i.agency ? `: ${i.agency}` : ''}`,
+  ].filter(Boolean).join('\n');
+}
+async function adaptRules({ rules, info, from, signal }) {
+  const list = (rules || []).filter(x => x && String(x.text || '').trim());
+  if (!list.length) return { rules: [], provider: null };
+  const batches = []; let cur = [], size = 0;
+  for (const x of list) { const n = String(x.text).length; if (cur.length && (size + n > ADAPT_CHARS || cur.length >= 30)) { batches.push(cur); cur = []; size = 0; } cur.push(x); size += n; }
+  if (cur.length) batches.push(cur);
+  const out = new Map(); let provider = null;
+  const collections = (info && info.type) !== 'sales';
+  for (const b of batches) {
+    const req = `These rules come from ${from ? `another voice agent (${clip(from, 120)})` : 'a library of rules taken from other voice agents'}. Rewrite each one for a NEW ${TYPES[(info && info.type)] || ''} voice agent, so nothing in it belongs to the old client.
+THE NEW AGENT:
+${clientBrief(info)}
+
+For every rule:
+- Replace the old client's names, brand, product names, agent name and persona with the new agent's. [[client_name]] becomes the new client name, [[agent_name]] the new agent name, when they are known.
+- Match the new agent's objective, product, persona and tone, and its languages (keep the script a passage is written in).${collections ? `
+- Pressure: use only the consequence and benefit lines this client allows. Remove any other consequence. Never threaten, never mention police, arrest, jail, or telling family, friends or employer; call only between 8 am and 7 pm; never discuss the debt with anyone but the customer; always say who the agent is and which lender it calls for (RBI Fair Practices Code).` : `
+- Sales: keep every consent and disclosure line. Never promise approval, rates or offers the new agent's details don't state.`}
+- A fact only the old client had (a fee, an amount, a helpline number, a link, a deadline, an offer) that the new agent's details don't confirm: replace it with a [[snake_case]] placeholder and set "decision": "review".
+- A rule the new agent doesn't need, or that contradicts its details or policy: set "decision": "drop", and still return the tailored text.
+- Otherwise "decision": "keep".
+- Keep every {{call_variable}} exactly as written. Keep what each rule is for, its conditions and its order of steps. Never invent facts, fees or policies.
+- "reason": one short sentence the engineer reads: what you changed, or why it should be dropped or checked.
+- "category": one of compliance, questionnaire, objection, negotiation, persona, knowledge, closing, flow, other.
+
+RULES:
+${b.map(x => `--- RULE id=${x.id} · SECTION: ${clip(x.section, 60)}${x.title ? ` · TITLE: ${clip(x.title, 80)}` : ''}\n${String(x.text).slice(0, 4000)}`).join('\n\n')}
+
+Reply with only JSON: {"rules": [{"id": "the rule id", "text": "the tailored rule", "decision": "keep", "reason": "", "category": ""}]}`;
+    const r = await llm.json(req, { maxTokens: 14000, timeoutMs: 360000, signal });
+    provider = r.provider;
+    ((r.data && r.data.rules) || []).forEach(x => { if (x && x.id != null && String(x.text || '').trim()) out.set(String(x.id), x); });
+  }
+  const cats = new Set(Object.keys(CATEGORY_T));
+  return {
+    provider,
+    rules: list.map(x => { const a = out.get(String(x.id));
+      if (!a) return { id: x.id, text: x.text, decision: 'review', reason: 'The AI did not return this rule. Check it by hand.', category: categoryOf(x), adapted: false };
+      return { id: x.id, text: String(a.text).trim(), decision: ['keep', 'review', 'drop'].includes(a.decision) ? a.decision : 'review', reason: clip(a.reason, 300), category: cats.has(a.category) ? a.category : categoryOf(x), adapted: true }; }),
+  };
+}
+
+// ---------- recommend library rules for this client's objective ----------
+// candidates: { sectionId: [{ ref, title, purpose, text, agents, status, tags }] }
+// Per section: every candidate with a fit score (0–100) and a reason, the ones to use, and, when even the
+// best fit is weak, a better rule written for this client (marked as AI-written, never as library).
+const WEAK = 60;
+async function recommend({ skeleton, info, candidates, signal }) {
+  const secs = skeleton.sections;
+  const req = `A NEW ${TYPES[skeleton.agentType] || ''} voice agent is being built. Rank the library rules for it, section by section, by how well each fits THIS client's objective, product, persona, pressure and languages. Do not just prefer popular rules: a rule from a different product, tone or objective fits badly.
+THE NEW AGENT:
+${clientBrief(info)}
+
+For each section:
+- "ranked": every candidate ref with "fit" (0–100: 90+ fits as is, 60–89 fits after tailoring, under 60 poor fit) and a one-sentence "reason" tied to the client's details.
+- "use": the refs this agent should use (several when they cover different behaviours; never two that cover the same behaviour).
+- When the best fit is under ${WEAK}, or the section has no candidates and is mandatory: "suggest" a better rule written for this client — {"title": "", "text": ""}. Use only the client's details; put any missing fact in a [[snake_case]] placeholder; never invent fees, offers or policy.${skeleton.agentType !== 'sales' ? ' Follow RBI Fair Practices Code for collections: no threats or coercion, 8 am–7 pm calls only, no third-party discussion of the debt, always say who the agent is and which lender it calls for.' : ''}
+- "note": one sentence on why the library is strong or weak here.
+
+${secs.map(s => `## SECTION ${s.id}: ${s.title}${s.mandatory ? ' (mandatory)' : ''}${s.desc ? ` — ${s.desc}` : ''}\n${(candidates[s.id] || []).map(c => `[${c.ref}] ${c.title}${c.status === 'approved' ? ' (approved)' : ''}${c.tags ? ` · ${c.tags}` : ''}\n${clip(c.purpose, 160)}\n${clip(c.text, 700)}`).join('\n\n') || '(no candidates)'}`).join('\n\n').slice(0, 150000)}
+
+Reply with only JSON: {"sections": [{"id": "section id", "ranked": [{"ref": "", "fit": 0, "reason": ""}], "use": ["ref"], "suggest": {"title": "", "text": ""}, "note": ""}]}`;
+  const r = await llm.json(req, { maxTokens: 14000, timeoutMs: 360000, signal });
+  const refs = new Set(Object.values(candidates).flat().map(c => c.ref)), ids = new Set(secs.map(s => s.id));
+  const sections = {};
+  ((r.data && r.data.sections) || []).forEach(s => {
+    if (!s || !ids.has(String(s.id))) return;
+    const ranked = (s.ranked || []).filter(x => x && refs.has(String(x.ref))).map(x => ({ ref: String(x.ref), fit: Math.max(0, Math.min(100, Math.round(Number(x.fit) || 0))), reason: clip(x.reason, 300) })).sort((a, b) => b.fit - a.fit);
+    const use = (s.use || []).map(String).filter(x => ranked.some(y => y.ref === x));
+    const sug = s.suggest && String(s.suggest.text || '').trim() ? { title: clip(s.suggest.title || 'Suggested rule', 80), text: String(s.suggest.text).trim() } : null;
+    sections[s.id] = { ranked, use, suggest: sug, note: clip(s.note, 300), best: ranked.length ? ranked[0].fit : 0, weak: !ranked.length || ranked[0].fit < WEAK };
+  });
+  return { sections, provider: r.provider };
+}
+// Without AI: a quick ranking by the words the rule shares with the client's details, used to order the
+// library before (or instead of) the AI recommendation. Not a judgement of quality.
+function localFit(c, info) {
+  const i = info || {}, words = s => new Set(String(s || '').toLowerCase().match(/[a-zऀ-ॿ]{4,}/g) || []);
+  const want = words([i.objective, i.product, i.productDesc].join(' ')), have = words([c.title, c.purpose, c.text].join(' '));
+  let hit = 0; want.forEach(w => { if (have.has(w)) hit++; });
+  let s = 40 + Math.min(35, hit * 7);
+  const t = c.tagsObj || {};
+  if (i.persona && t.personas && t.personas.length) s += t.personas.includes(i.persona) ? 15 : -10;
+  if (i.languages && t.languages && t.languages.length) s += i.languages.some(l => t.languages.includes(l)) ? 5 : -5;
+  if (c.status === 'approved') s += 5;
+  return Math.max(0, Math.min(95, s));
+}
+
+// ---------- a best-practice agent's profile, read from its prompt ----------
+// What the Library card shows: objective, persona, tone, pressure, languages, voice, bucket and the rules it
+// abides by. Read once by the AI and editable; it is a description, not a setting of the agent.
+async function agentProfile({ agent, client, text, greeting, signal }) {
+  const PB = require('../../shared/blocks');
+  const req = `Describe this live voice agent from its prompt, for a library card that helps an engineer pick agents to learn from.
+AGENT: ${clip(agent, 120)}${client ? ` (client: ${clip(client, 80)})` : ''}
+GREETING: ${clip(greeting, 600)}
+PROMPT:
+<<<
+${String(text || '').slice(0, 60000)}
+>>>
+
+Reply with only JSON:
+{"objective": "one sentence: what a successful call achieves",
+ "summary": "two sentences: who the agent calls, how it drives the call",
+ "persona": "one of: ${PB.PERSONAS.map(p => p.id).join(', ')} (${PB.PERSONAS.map(p => `${p.id} = ${p.d}`).join('; ')})",
+ "tone": "a few words, e.g. warm and patient",
+ "pressure": ["levers it uses, from: ${PB.LEVERS.map(l => l.id).join(', ')}"],
+ "buckets": ["DPD buckets it is written for, from: ${PB.BUCKETS.filter(b => !b.legacy).map(b => b.id).join(', ')}; empty for sales"],
+ "languages": ["languages it speaks"],
+ "voice": "female or male",
+ "product": "the product",
+ "rules": ["up to 8 short lines: the main rules it abides by (compliance, negotiation, objection handling)"]}`;
+  const r = await llm.json(req, { maxTokens: 3000, timeoutMs: 180000, signal });
+  return { ...normProfile(r.data || {}), by: 'ai', provider: r.provider };
+}
+function normProfile(d) {
+  const PB = require('../../shared/blocks');
+  const arr = (v, n, ok) => (Array.isArray(v) ? v : String(v || '').split(/[,;]\s*/)).map(x => clip(x, 200).trim()).filter(Boolean).filter(x => !ok || ok(x)).slice(0, n);
+  return {
+    objective: clip(d.objective, 400), summary: clip(d.summary, 600), persona: PB.personaById(d.persona) ? d.persona : '', tone: clip(d.tone, 120),
+    pressure: arr(d.pressure, 10, x => PB.leverById(x)), buckets: arr(d.buckets, 8, x => PB.BUCKETS.some(b => b.id === x && !b.legacy)),
+    languages: arr(d.languages, 12, x => PB.LANGS.includes(x[0].toUpperCase() + x.slice(1).toLowerCase())).map(x => x[0].toUpperCase() + x.slice(1).toLowerCase()),
+    voice: d.voice === 'male' ? 'male' : d.voice === 'female' ? 'female' : '', product: clip(d.product, 120), rules: arr(d.rules, 8),
+  };
+}
+
+module.exports = { TYPES, slug, deriveSkeleton, extractRules, mergeSection, bestModules, refineRule, refineWithAnswers, bucketWording, libraryFromDocs, splitBySkeleton,
+  CATEGORY_T, categoryOf, adaptRules, recommend, localFit, agentProfile, normProfile, clientBrief, WEAK };

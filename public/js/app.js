@@ -605,7 +605,7 @@ async function kbBuild() {
   // In Finalize the knowledge base belongs to the prompt being finalized: its own client, product and type,
   // and repeats are checked against what this Finalize already holds, not the builder's local config.
   const fp = R.fin && R.cur && R.cur.prompt, fi = (fp && fp.info) || {}, fc = (fp && fp.cfg && fp.cfg.client) || {};
-  const I = kbImp(), kb = R.fin ? R.fin.kb : L.cfg.kb;
+  const I = kbImp(), kb = R.fin ? R.fin.kb : R.kbTarget && R.kbTarget.np && L.np && L.np.kb ? L.np.kb : L.cfg.kb;
   const facts = [], faqs = []; let oos = "", errors = 0, provider = "";
   I.files.filter(f => f.status === "ready").forEach(f => { facts.push(...f.facts); faqs.push(...f.faqs); });
   const batches = kbBatches(I);
@@ -1921,6 +1921,10 @@ const ACT = {
       F.kb.facts.push(...f.map(({ k, v, src, kind }) => ({ k, v, src, kind }))); F.kb.faqs.push(...q.map(({ q, a, src }) => ({ q, a, src })));
       I.draft = null; render(); toast(`Added ${f.length + q.length} to the knowledge base for this finalize.`); return; }
     // Inside New prompt: the ticked facts and FAQs become rules of the prompt's facts section.
+    // New prompt, Knowledge base step: the ticked facts and FAQs go into this agent's knowledge base.
+    if (R.kbTarget && R.kbTarget.np && L.np && route() === "create") { const k = L.np.kb, f = D.facts.filter(x => x.on), q = D.faqs.filter(x => x.on);
+      k.facts.push(...f.map(({ k: kk, v, src, kind }) => ({ k: kk, v, src, kind }))); k.faqs.push(...q.map(({ q: qq, a, src }) => ({ q: qq, a, src })));
+      I.draft = null; commit(); toast(`Added ${f.length} facts and ${q.length} FAQs to the knowledge base.`); return; }
     if (R.kbTarget && L.np && route() === "create") { const np = L.np, sec = R.kbTarget.sec; let n = 0;
       D.facts.filter(x => x.on).forEach(f => { if (npAdd(np, sec, { text: `${f.k}: ${f.v}`, from: { agent: f.src || "documents" } })) n++; });
       D.faqs.filter(x => x.on).forEach(f => { if (npAdd(np, sec, { text: `Q: ${f.q}\nA: ${f.a}`, from: { agent: f.src || "documents" } })) n++; });
@@ -2031,7 +2035,8 @@ const ACT = {
   },
   "view-mode": el => { R.viewRaw = el.dataset.m === "raw"; R.viewSections = el.dataset.m === "sections"; render(); },
   "edit-text": () => startEdit(),
-  "fin-open": el => { R.fin = { pid: el.dataset.pid || R.curId, kb: { facts: [], faqs: [] } }; R.editText = null; R.kbImp = null; R.tab = "prompt"; render(); window.scrollTo(0, 0); },
+  "fin-open": el => { const kb0 = (R.cur && R.cur.versions || []).slice().reverse().map(v => v.kb).find(Boolean);
+    R.fin = { pid: el.dataset.pid || R.curId, kb: { facts: [...((kb0 && kb0.facts) || [])], faqs: [...((kb0 && kb0.faqs) || [])] } }; R.editText = null; R.kbImp = null; R.tab = "prompt"; render(); window.scrollTo(0, 0); },
   "fin-cancel": () => { R.fin = null; R.kbImp = null; render(); },
   "fin-kb-clear": () => { if (R.fin) R.fin.kb = { facts: [], faqs: [] }; render(); },
   "fin-run": el => run(el, async () => {
