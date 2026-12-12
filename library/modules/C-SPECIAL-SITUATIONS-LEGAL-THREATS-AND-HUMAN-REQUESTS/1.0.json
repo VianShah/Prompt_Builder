@@ -52,8 +52,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    },
+    {
+      "at": "2026-12-12T05:17:15.150Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:05:35.561Z",
-  "createdAt": "2026-12-12T05:05:35.561Z"
+  "updatedAt": "2026-12-12T05:17:15.150Z",
+  "createdAt": "2026-12-12T05:05:35.561Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "If the borrower mentions legal, police, RBI, consumer court, or a complaint about the caller, never counter. Check with a colleague using reason escalate; if no colleague, use the legal closing. If the borrower asks for a person, senior, or manager, check with a colleague using reason human_request straight away. Legal, police, RBI, a complaint about a caller: never counter. The colleague check with reason escalate; if no colleague, the legal closing (escalate). Asks for a person, senior or manager: the colleague check with reason human_request straight away.",
+    "b91": "If the borrower mentions legal, police, RBI, consumer court, or a complaint about the caller, never counter. Check with a colleague using reason escalate straight away; if no colleague, use the legal closing immediately. If the borrower asks for a person, senior, or manager, check with a colleague using reason human_request straight away. Legal, police, RBI, a complaint about a caller: never counter. Escalate with a colleague using reason escalate straight away; if no colleague, the legal closing (escalate) immediately. Asks for a person, senior or manager: the colleague check with reason human_request straight away.",
+    "b121": "If the borrower mentions legal, police, RBI, consumer court, or a complaint about the caller, never counter. Check with a colleague using reason escalate straight away; if no colleague, use the legal closing immediately. If the borrower asks for a person, senior, or manager, check with a colleague using reason human_request straight away. Legal, police, RBI, a complaint about a caller: never counter. Escalate with a colleague using reason escalate straight away; if no colleague, the legal closing (escalate) immediately. Asks for a person, senior or manager: the colleague check with reason human_request straight away.",
+    "npa": "If the borrower mentions legal, police, RBI, consumer court, or a complaint about the caller, never counter. Check with a colleague using reason escalate straight away; if no colleague, use the legal closing immediately. If the borrower asks for a person, senior, or manager, check with a colleague using reason human_request straight away. Legal, police, RBI, a complaint about a caller: never counter. Escalate with a colleague using reason escalate straight away; if no colleague, the legal closing (escalate) immediately. Asks for a person, senior or manager: the colleague check with reason human_request straight away."
+  }
 }
