@@ -685,3 +685,18 @@ input[type=search]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 .lib-filters select,.lib-filters input{font-size:13px}
 .pf-kv{display:grid;grid-template-columns:160px minmax(0,1fr);gap:10px;align-items:start}
 @media (max-width:640px){.pf-kv{grid-template-columns:1fr}}
+
+/* Version path on the agent page: Draft → Test → Approve → (UAT) → Live. One step is current. */
+.nextstep.vflow{flex-direction:column;align-items:stretch;gap:10px}
+.vsteps{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0}
+.vsteps li{list-style:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--muted);padding:3px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.vsteps li.done{color:var(--ok);border-color:var(--ok-soft);background:var(--ok-soft)}
+.vsteps li.cur{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.vsteps li a{color:inherit;text-decoration:none}
+.vsteps li a:hover{text-decoration:underline}
+.vsteps li .muted{font-weight:400}
+.vsteps li.cur .muted{color:inherit;opacity:.8}
+
+/* Fixes tab: the one main action, above the list. */
+.fixall{position:sticky;top:8px;z-index:4;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid var(--accent);border-radius:var(--r);background:var(--surface)}
+.fixall > div{flex:1;min-width:220px}

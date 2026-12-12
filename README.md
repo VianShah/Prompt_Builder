@@ -52,7 +52,8 @@ After signing in, **Load all prompts** on the Agents page copies every agent's c
 ### Screens
 
 - **Agents:** one list with search; unlinked new prompts are listed too. **+ New agent** opens New prompt; Refresh, Load all prompts and Compare are under ⋯.
-- **Agent page:** tabs **Calls**, **Prompt**, **Changes**. Settings, History and rollback, and the agent actions are under ⋯.
+- **Agent page:** tabs **Calls**, **Prompt**, **Fixes**. A bar above the tabs shows where the newest version is (Draft → Test → Approve → UAT → Live) with one main button for the next step. Settings, History and rollback, Test a version, the prompt actions (knowledge base and tidy up, Optimize, copy, download) and the agent actions are under ⋯.
+- **Fixes:** **+ Add input** takes notes or a file, a transcript, or sends you to a call recording on the Calls tab. Every mistake lands in one list; **Fix all N in one version** drafts them together. Regression tests and the Sarvam text test are on the Test step; past items are on History.
 - **Library:** structure and rules per agent type (below). **Approvals:** review and push.
 
 ### Knowledge base from documents

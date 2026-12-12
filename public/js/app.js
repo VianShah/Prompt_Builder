@@ -652,9 +652,10 @@ function kbImportPanel() {
 }
 
 // ---------- IMPROVE ----------
-// Three tabs; Settings and History open from the ⋯ menu.
-const TABS = [["calls", "Calls"], ["prompt", "Prompt"], ["changes", "Changes"]];
-const MORE_TABS = { settings: "Settings", history: "History" };
+// Three tabs; Settings, History and Test open from the ⋯ menu or the version steps.
+// The "changes" key is kept for links and saved state; the tab is called Fixes everywhere on screen.
+const TABS = [["calls", "Calls"], ["prompt", "Prompt"], ["changes", "Fixes"]];
+const MORE_TABS = { settings: "Settings", history: "History", test: "Test" };
 function agentHead(agent, cur) {
   const live = cur && cur.versions.find(v => v.status === "live");
   const title = agent ? agent.name : cur.prompt.name;
@@ -668,7 +669,13 @@ function agentHead(agent, cur) {
 
 
     ` : "";
-  const more = `<details class="more"><summary class="btn" aria-label="More">⋯</summary><div class="more-pop">${agent ? `<a href="#" data-act="tab" data-t="settings">Settings</a>` : ""}<a href="#" data-act="tab" data-t="history">History and rollback</a>${agentItems}</div></details>`;
+  // One ⋯ menu for the whole page: the prompt's own actions first, then the agent's.
+  const promptItems = cur ? `<hr class="sep">
+     ${canDo("edit") ? `<a href="#" data-act="fin-open" data-pid="${cur.prompt.id}" title="Add the knowledge base, then recompile the whole prompt in one AI pass">Add knowledge base and tidy up…</a>` : ""}
+     ${canDo("edit") && aiOn() ? `<a href="#" data-act="opt-open" title="Find repeated rules, contradictions and wordy passages">Optimize…</a>` : ""}
+     <a href="#" data-act="copy-prompt">Copy prompt</a><a href="#" data-act="dl-prompt">Download prompt</a>
+     <a href="#" data-act="bk-download" title="The greeting and instructions as a .md file, which Restore on the Agents page takes back">Download .md backup</a>` : "";
+  const more = `<details class="more"><summary class="btn" aria-label="More">⋯</summary><div class="more-pop">${agent ? `<a href="#" data-act="tab" data-t="settings">Settings</a>` : ""}<a href="#" data-act="tab" data-t="history">History and rollback</a>${cur ? `<a href="#" data-act="tab" data-t="test">Test a version</a>` : ""}${promptItems}${agentItems}</div></details>`;
   return `<a class="back" href="#agents">← All agents</a>
   <div class="view-head" style="margin-top:6px"><div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div>
    <div class="row" style="gap:16px">${agent ? `<div class="stat" style="text-align:right"><b>${fmtDur(agent.talkSeconds)}</b><div class="small muted">talk time · ${agent.callsPlaced || 0} calls</div></div>` : ""}${more}</div></div>`;
@@ -694,8 +701,13 @@ function testsPanel(cur) {
       <div class="row" style="justify-content:space-between;gap:8px"><b class="small">${r ? (r.pass ? "✓ " : r.pass === false ? "✗ " : "? ") : ""}${esc(x.title)}</b>${canDo("edit") ? `<a href="#" class="small" style="color:var(--err)" data-act="test-del" data-id="${x.id}">Delete</a>` : ""}</div>
       <div class="excerpt">${x.customer.map(l => `<div><b>Customer:</b> ${esc(l)}</div>`).join("")}</div>
       <div class="small"><b>Must:</b> ${esc(x.expect)}${x.avoid ? `<br><b>Must not:</b> ${esc(x.avoid)}` : ""}</div>
-      ${r ? `<div class="small" style="color:${r.pass ? "var(--ok)" : "var(--err)"}">${esc(r.why)}</div>${(r.replies || []).length ? `<details><summary class="small">What the agent said</summary><div class="excerpt">${x.customer.map((l, i) => `<div><b>Customer:</b> ${esc(l)}</div><div class="${i === x.customer.length - 1 ? "hit" : ""}"><b>Agent:</b> ${esc(r.replies[i] || "")}</div>`).join("")}</div></details>` : ""}` : `<div class="small muted">Not run on v${esc(latest.v)} yet.</div>`}</div>`; }).join("")}` : `<div class="small muted">No tests yet.${fixedWithout ? " Make them from the fixed feedback above." : " Fix some feedback first; each fix becomes a test."}</div>`}
+      ${r ? `<div class="small" style="color:${r.pass ? "var(--ok)" : "var(--err)"}">${esc(r.why)}</div>${(r.replies || []).length ? `<details><summary class="small">What the agent said</summary><div class="excerpt">${x.customer.map((l, i) => `<div><b>Customer:</b> ${esc(l)}</div><div class="${i === x.customer.length - 1 ? "hit" : ""}"><b>Agent:</b> ${esc(r.replies[i] || "")}</div>`).join("")}</div></details>` : ""}` : `<div class="small muted">Not run on v${esc(latest.v)} yet.</div>`}</div>`; }).join("")}` : `<div class="small muted">No tests yet.${fixedWithout ? " Make them from the items fixed on the Fixes tab." : " Fix some items on the Fixes tab first; each fix becomes a test."}</div>`}
   </div>`;
+}
+// The Test step of a version: regression tests, then a text test on Sarvam's own runtime.
+function testTab(cur) {
+  const latest = latestOf(cur);
+  return `<p class="small muted" style="margin:0">Test v${esc(latest.v)} before you send it for approval or push it. Both tests are optional and nothing here changes what live calls use.</p>${testsPanel(cur)}${sarvamTestPanel(cur)}`;
 }
 // Test on Sarvam's own runtime, over text: the version goes into an agent's Sarvam draft for the
 // test and is put back afterwards. Nothing is committed and no call is placed.
@@ -753,32 +765,54 @@ function nextStep(cur) {
   const bo = builtOnOf(cur, latest);
   if (bo && live && live.sarvamVersion && bo < Number(live.sarvamVersion)) return `<div class="nextstep" style="border-color:var(--warn)"><span style="flex:1;min-width:200px"><b>v${esc(latest.v)} was made on Sarvam v${bo}, but Sarvam v${esc(live.sarvamVersion)} is live now.</b> Pushing it as it is would undo what changed since. Rebuild it on v${esc(live.sarvamVersion)}: only its own changes are moved over.</span><button class="btn sm" data-act="see-diff" data-pid="${cur.prompt.id}" data-vid="${latest.id}">See changes</button>${canDo("edit") ? `<button class="btn sm primary" data-act="rebase" data-vid="${latest.id}">Rebuild on v${esc(live.sarvamVersion)}</button>` : ""}</div>`;
   const v = `v${esc(latest.v)}`;
-  const bar = (msg, btns) => `<div class="nextstep"><span style="flex:1;min-width:200px">${msg}</span>${btns}</div>`;
-  const see = `<button class="btn sm" data-act="see-diff" data-pid="${cur.prompt.id}" data-vid="${latest.id}">See changes</button>`;
-  const edit = canDo("edit") && !R.editText ? `<button class="btn sm" data-act="edit-text">✎ Edit${bkEditLoad(cur.prompt.id) ? " (unsaved changes)" : ""}</button>` : "";
-  const fin = canDo("edit") && !R.editText ? `<button class="btn sm" data-act="fin-open" data-pid="${cur.prompt.id}">Finalize</button>` : "";
   // UAT: try the version on the linked test agent first, then promote it to this agent.
   const uatAgent = cur.agent && cur.agent.uatAgentId ? (R.agents || []).find(a => a.id === cur.agent.uatAgentId) : null;
+  const sOn = R.sarvam && R.sarvam.hasToken;
+  // The version's path, with the step it's on. Only one button on the bar is primary: the next step.
+  const tested = !!testState(latest) || !!(latest.sarvamTest && (latest.sarvamTest.rev || 0) === (latest.rev || 0));
+  const st = latest.status;
+  const at = ["draft", "rejected"].includes(st) ? "draft" : st === "pending" ? "approve" : st === "approved" ? (uatAgent && !latest.uat ? "uat" : "live") : "";
+  const order = ["draft", "test", "approve", ...(uatAgent ? ["uat"] : []), "live"];
+  const done = k => k === "test" ? tested : k === "uat" ? !!latest.uat : order.indexOf(k) < order.indexOf(at);
+  const label = { draft: "Draft", test: "Test", approve: "Approve", uat: "UAT", live: "Live" };
+  const steps = `<ol class="vsteps" aria-label="Where ${v} is">${order.map(k => {
+    const cls = `${k === at ? "cur" : ""} ${done(k) ? "done" : ""}`;
+    const inner = `${done(k) ? "✓ " : ""}${label[k]}${k === "test" && !tested ? ` <span class="small muted">(optional)</span>` : ""}`;
+    return `<li class="${cls}" ${k === at ? 'aria-current="step"' : ""}>${k === "test" ? `<a href="#" data-act="tab" data-t="test" title="Run the regression tests or a Sarvam text test on ${v}">${inner}</a>` : inner}</li>`;
+  }).join("")}</ol>`;
+  const bar = (msg, btns) => `<div class="nextstep vflow">${steps}<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><span style="flex:1;min-width:200px">${msg}</span>${btns}</div></div>`;
+  const see = `<button class="btn sm ghost" data-act="see-diff" data-pid="${cur.prompt.id}" data-vid="${latest.id}">See changes</button>`;
+  const edit = canDo("edit") && !R.editText ? `<button class="btn sm ghost" data-act="edit-text">✎ Edit${bkEditLoad(cur.prompt.id) ? " (unsaved changes)" : ""}</button>` : "";
   const onUat = latest.uat ? ` <span class="chip ok">On UAT: ${esc(latest.uat.name)} · Sarvam v${esc(latest.uat.sarvamVersion)}</span>` : "";
-  const uatBtn = uatAgent && canDo("edit") && R.sarvam && R.sarvam.hasToken ? `<button class="btn sm ${latest.status === "approved" && latest.uat ? "" : "primary"}" data-act="push-preview" data-vid="${latest.id}" data-target="uat">${latest.uat ? "Push to UAT again" : `Push to UAT (${esc(uatAgent.name)})`}</button>` : "";
+  const uatBtn = primary => uatAgent && canDo("edit") && sOn ? `<button class="btn sm ${primary ? "primary" : ""}" data-act="push-preview" data-vid="${latest.id}" data-target="uat">${latest.uat ? "Push to UAT again" : `Push to UAT (${esc(uatAgent.name)})`}</button>` : "";
+  const submit = (primary, text = "Send for approval") => canDo("edit") ? `<button class="btn sm ${primary ? "primary" : ""}" data-act="submit" data-vid="${latest.id}">${text}</button>` : "";
   const lv = liveOf(cur);
   const settings = (latest.configSummary && latest.configSummary.length ? ` Settings: ${latest.configSummary.map(esc).join("; ")}.` : "")
     + (lv && latest.chars != null && lv.chars != null ? ` <span class="small">Length ${fmtN(lv.chars)} → <b>${fmtN(latest.chars)}</b> characters (${delta(latest.chars - lv.chars)}).</span>` : "")
     + (latest.fixes && latest.fixes.length > 1 || (latest.feedbackIds || []).length > 1 ? ` <span class="small muted">${(latest.feedbackIds || []).length} fixes in this draft.</span>` : "")
     + (testsChip(latest) ? ` ${testsChip(latest)}` : "");
-  if (latest.status === "draft") return bar(`<b>${v} has your changes</b> and isn't live yet.${settings} ${uatAgent ? "Try it on UAT, then send it for approval." : "Send it for approval when it's ready."}${onUat}`, see + edit + fin + uatBtn + (canDo("edit") ? `<button class="btn sm ${uatBtn && !latest.uat ? "" : "primary"}" data-act="submit" data-vid="${latest.id}">Send for approval</button>` : ""));
-  if (latest.status === "rejected") { const n = ((latest.history || []).slice(-1)[0] || {}).note; return bar(`<b>${v} was sent back</b>${n ? `: “${esc(n)}”` : ""}. Edit it, or send it again.`, see + edit + fin + (canDo("edit") ? `<button class="btn sm" data-act="submit" data-vid="${latest.id}">Send again</button>` : "")); }
-  if (latest.status === "pending") return bar(`<b>${v} is waiting for approval.</b>${settings}${onUat}`, see + edit + fin + uatBtn + (canDo("approve") ? `<a class="btn sm primary" href="#approvals">Review it</a>` : ""));
-  if (latest.status === "approved") return bar(uatAgent ? `<b>${v} is approved.</b>${settings} ${latest.uat ? "Listen to a few UAT calls, then promote it to the live agent." : "Push it to UAT to test it, or promote it straight to the live agent."}${onUat}` : `<b>${v} is approved.</b>${settings} Push it to Sarvam to make it live.`,
-    see + edit + fin + uatBtn + (latest.uat && uatAgent ? `<button class="btn sm" data-act="open-agent-calls" data-id="${esc(uatAgent.id)}">UAT calls</button>` : "") + pushControl(cur, latest, !!uatAgent));
+  if (st === "draft") {
+    // With a UAT agent the draft goes to UAT first; once it's there, sending for approval is next.
+    const uatFirst = !!(uatBtn(false) && !latest.uat);
+    return bar(`<b>${v} has your changes</b> and isn't live yet.${settings} ${uatFirst ? "Try it on UAT, then send it for approval." : "Send it for approval when it's ready."}${onUat}`,
+      see + edit + (uatFirst ? submit(false) + uatBtn(true) : uatBtn(false) + submit(true)));
+  }
+  if (st === "rejected") { const n = ((latest.history || []).slice(-1)[0] || {}).note; return bar(`<b>${v} was sent back</b>${n ? `: “${esc(n)}”` : ""}. Edit it, or send it again.`, see + edit + submit(true, "Send again")); }
+  if (st === "pending") return bar(`<b>${v} is waiting for approval.</b>${settings}${onUat}`, see + edit + uatBtn(!canDo("approve")) + (canDo("approve") ? `<a class="btn sm primary" href="#approvals">Review it</a>` : ""));
+  if (st === "approved") {
+    const uatNext = !!(uatBtn(false) && !latest.uat);
+    return bar(uatAgent ? `<b>${v} is approved.</b>${settings} ${latest.uat ? "Listen to a few UAT calls, then promote it to the live agent." : "Push it to UAT to test it, or promote it straight to the live agent."}${onUat}` : `<b>${v} is approved.</b>${settings} Push it to Sarvam to make it live.`,
+      see + edit + (latest.uat && uatAgent ? `<button class="btn sm ghost" data-act="open-agent-calls" data-id="${esc(uatAgent.id)}">UAT calls</button>` : "") + (uatNext ? pushControl(cur, latest, true, false) + uatBtn(true) : uatBtn(false) + pushControl(cur, latest, !!uatAgent)));
+  }
   return "";
 }
 // The push button, or — for a prompt made in the builder — a picker for the Sarvam agent it goes to.
-function pushControl(cur, v, promote) {
+function pushControl(cur, v, promote, primary = true) {
+  const cls = `btn sm${primary ? " primary" : ""}`;
   if (!canDo("golive")) return `<span class="small muted">An approver pushes it live.</span>`;
   if (!(R.sarvam && R.sarvam.hasToken && !R.sarvam.expired)) return `<a class="btn sm" href="#agents">Connect Sarvam to push</a>`;
-  if (cur.agent && cur.agent.sarvamAppId) return `<button class="btn sm primary" data-act="push-preview" data-vid="${v.id}">${promote ? `Promote to live (${esc(cur.agent.name)})…` : "Push to Sarvam…"}</button>`;
-  return `<button class="btn sm primary" data-act="push-target" data-pid="${cur.prompt.id}" data-vid="${v.id}">Push…</button>`;
+  if (cur.agent && cur.agent.sarvamAppId) return `<button class="${cls}" data-act="push-preview" data-vid="${v.id}">${promote ? `Promote to live (${esc(cur.agent.name)})…` : "Push to Sarvam…"}</button>`;
+  return `<button class="${cls}" data-act="push-target" data-pid="${cur.prompt.id}" data-vid="${v.id}">Push…</button>`;
 }
 function viewImprove() {
   const agent = R.agentId ? (R.agents || []).find(a => a.id === R.agentId) : null;
@@ -793,7 +827,7 @@ function viewImprove() {
   const nFix = (R.feedback || []).filter(i => i.status === "mapped").length;
   const tabs = `<div class="subtabs" role="tablist">${TABS.filter(([k]) => k !== "calls" || agent).map(([k, l]) => `<button data-act="tab" data-t="${k}" aria-pressed="${tab === k}">${l}${k === "calls" && nCalls != null ? `<span class="n">${nCalls}</span>` : ""}${k === "changes" && nFix ? `<span class="n hot" title="${nFix} to fix">${nFix}</span>` : ""}</button>`).join("")}${MORE_TABS[tab] ? `<span class="subtab-more">${MORE_TABS[tab]} <a href="#" data-act="tab" data-t="prompt" aria-label="Close">✕</a></span>` : ""}</div>`;
   const ahead = agent && agent.sarvamDraftAhead ? `<div class="notice"><span><b>Sarvam has edits that aren't committed</b> (${agent.sarvamDraftAhead.chars >= 0 ? "+" : ""}${agent.sarvamDraftAhead.chars} characters). Calls don't use them, so they're not shown here. Commit them in Sarvam, then Refresh, to bring them in.</span></div>` : "";
-  const body = tab === "calls" ? callsTab(agent) : tab === "changes" ? changesTab(cur) : tab === "history" ? historyTab(cur) : tab === "settings" ? settingsTab(cur, agent) : promptTab(cur);
+  const body = tab === "calls" ? callsTab(agent) : tab === "changes" ? changesTab(cur) : tab === "history" ? historyTab(cur) + fbHistory(R.feedback || []) : tab === "test" ? testTab(cur) : tab === "settings" ? settingsTab(cur, agent) : promptTab(cur);
   const lvv = liveOf(cur), shown = lvv && lvv.sarvamVersion ? Number(lvv.sarvamVersion) : null;
   const behind = agent && shown && agent.sarvamNewest && agent.sarvamNewest > shown
     ? `<div class="nextstep" style="border-color:var(--warn)"><span style="flex:1;min-width:200px"><b>Sarvam has a newer version (v${esc(agent.sarvamNewest)}) than the builder shows (v${shown}).</b> ${canDo("edit") ? "Reload it to bring in what's in Sarvam now." : ""}</span>${canDo("edit") && R.sarvam && R.sarvam.hasToken ? `<button class="btn sm primary" data-act="pull" data-id="${esc(agent.id)}">Reload from Sarvam</button>` : ""}</div>` : "";
@@ -853,16 +887,9 @@ function promptTab(cur) {
    <div class="row" style="justify-content:space-between"><span class="small muted">${note}</span>
     <div class="row" style="gap:8px">
      ${tocMd.toc.length > 2 ? `<select id="toc-jump" data-toc-jump aria-label="Jump to section" style="width:auto;max-width:240px"><option value="">Jump to section…</option>${tocMd.toc.filter((t, _, all) => t.l === (all.some(x => x.l === "2") ? "2" : "3")).map(t => `<option value="${t.id}">${t.t}</option>`).join("")}</select>` : ""}
-     ${canDo("edit") ? `<button class="btn sm primary" data-act="edit-text">Edit</button>` : ""}
-     <details class="more"><summary class="btn sm" aria-label="More">⋯</summary><div class="more-pop">
-       <a href="#" data-act="view-mode" data-m="read">${!R.viewRaw && !R.viewSections ? "✓ " : ""}Formatted, as in Sarvam</a>
-       <a href="#" data-act="view-mode" data-m="raw">${R.viewRaw && !R.viewSections ? "✓ " : ""}Plain text</a>
-       <a href="#" data-act="view-mode" data-m="sections">${R.viewSections ? "✓ " : ""}By builder section</a>
-       <hr class="sep">
-       <a href="#" data-act="bk-download" title="The greeting and instructions as a .md file, which Restore on the Agents page takes back">Download .md backup</a>
-       ${canDo("edit") && aiOn() && !(R.opt && R.opt.promptId === p.id) ? `<a href="#" data-act="opt-open" title="Find repeated rules, contradictions and wordy passages">Optimize…</a>` : ""}
-       <a href="#" data-act="copy-prompt">Copy</a><a href="#" data-act="dl-prompt">Download</a>
-     </div></details></div></div>
+     <div class="seg" role="group" aria-label="Show the prompt">${[["read", "Formatted", !R.viewRaw && !R.viewSections, "As it reads in Sarvam"], ["raw", "Plain text", R.viewRaw && !R.viewSections, ""], ["sections", "By section", R.viewSections, "Split into the builder's sections"]].map(([m, l, on, t]) => `<button type="button" data-act="view-mode" data-m="${m}" aria-pressed="${!!on}"${t ? ` title="${t}"` : ""}>${l}</button>`).join("")}</div>
+     ${canDo("edit") ? `<button class="btn sm${latest.status === "live" ? " primary" : ""}" data-act="edit-text">Edit</button>` : ""}
+     </div></div>
    ${R.opt && R.opt.promptId === p.id ? optPanel(cur) : ""}
    ${(latest.openIssues || []).length || (latest.openQuestions || []).length ? `<details class="open-items" ${R.openItems === false ? "" : "open"} data-open-items><summary><b>Open from drafting</b> <span class="small muted">· ${[(latest.openQuestions || []).length ? `${latest.openQuestions.length} question${latest.openQuestions.length === 1 ? "" : "s"}` : "", (latest.openIssues || []).length ? `${latest.openIssues.length} issue${latest.openIssues.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}. Resolve them with Edit before this goes live.</span></summary>
     <div class="stack" style="gap:6px;margin-top:10px">${(latest.openQuestions || []).map(q => `<div class="small"><b>${esc(q.ask)}</b> <span class="muted">· ${esc(q.section)}: “${esc(q.rule.slice(0, 120))}${q.rule.length > 120 ? "…" : ""}”</span></div>`).join("")}${(latest.openIssues || []).map(x => `<div class="small"><b>${esc(x.t)}</b> <span class="muted">· ${esc(x.d)}</span></div>`).join("")}</div></details>` : ""}
@@ -1000,18 +1027,20 @@ function errorFrequency(main) {
 function reviewPanel(agent) {
   const K = R.call, rv = K.review, busy = K.reviewing;
   const obs = `<label class="f">${rv ? "More observations" : "Your observations"} <span class="hint">(one per line; each becomes + or −)</span><textarea id="rv-obs" rows="3" placeholder="e.g. Agent repeated the amount three times">${esc(K.obsDraft || "")}</textarea></label>`;
-  if (!rv) return `<div class="panel stack rv">${obs}<div class="row" style="gap:8px"><button class="btn primary ai" data-act="rv-run" ${aiOn() && canDo("edit") && !busy ? "" : "disabled"}>${busy ? "Reviewing…" : "Review this call"}</button><span class="small muted">The AI reads the transcript against the prompt this call ran on, adds your observations, and marks each point + or −.</span></div></div>`;
+  const flagged = Object.keys(K.sel || {}).length;
+  if (!rv) return `<div class="panel stack rv"><div class="row" style="gap:8px"><button class="btn ${flagged ? "" : "primary "}ai" data-act="rv-run" ${aiOn() && canDo("edit") && !busy ? "" : "disabled"}>${busy ? "Reviewing…" : "Review the whole call"}</button><span class="small muted">${flagged ? `You've flagged ${flagged} line${flagged === 1 ? "" : "s"}: use Find why at the bottom for ${flagged === 1 ? "it" : "them"}, or review the whole call instead.` : "The AI reads the transcript against the prompt this call ran on and marks what went well (+) and what went wrong (−)."}</span></div>
+    <details ${K.obsDraft ? "open" : ""}><summary class="small muted">Add your own observations for the review</summary><div style="margin-top:8px">${obs}</div></details></div>`;
   const items = rv.items.map((x, i) => ({ ...x, i }));
   const plus = items.filter(x => x.sign === "+"), minus = items.filter(x => x.sign === "-");
   const sel = K.rvSel || new Set(minus.filter(x => !x.addedAs).map(x => x.i));
   const line = x => x.turn != null ? ` <a href="#" class="small" data-act="rv-turn" data-t="${x.turn}">line ${x.turn + 1}</a>` : "";
   return `<div class="panel stack rv">
    <div class="row" style="justify-content:space-between"><div><b>Review</b> <span class="chip">${esc(rv.callType || "Other")}</span> <span class="small muted">${esc(rv.summary || "")}</span></div><span class="small muted">against ${esc(rv.diagnosedOn || "")}</span></div>
-   ${minus.length ? `<div class="stack" style="gap:8px">${minus.map(x => `<div class="rv-item minus"><label class="check" style="align-items:flex-start">${x.addedAs ? `<span class="rv-s">−</span>` : `<input type="checkbox" data-act-check="rv-sel" data-i="${x.i}" ${sel.has(x.i) ? "checked" : ""}><span class="rv-s">−</span>`}<span><span class="rv-h"><b>${esc(x.text)}</b>${line(x)}<span class="chip">${esc(x.category || "")}</span>${x.fromObservation ? `<span class="chip">your note</span>` : ""}${x.addedAs ? `<span class="small" style="color:var(--accent)">✓ in Changes</span>` : ""}</span>
+   ${minus.length ? `<div class="stack" style="gap:8px">${minus.map(x => `<div class="rv-item minus"><label class="check" style="align-items:flex-start">${x.addedAs ? `<span class="rv-s">−</span>` : `<input type="checkbox" data-act-check="rv-sel" data-i="${x.i}" ${sel.has(x.i) ? "checked" : ""}><span class="rv-s">−</span>`}<span><span class="rv-h"><b>${esc(x.text)}</b>${line(x)}<span class="chip">${esc(x.category || "")}</span>${x.fromObservation ? `<span class="chip">your note</span>` : ""}${x.addedAs ? `<span class="small" style="color:var(--accent)">✓ in Fixes</span>` : ""}</span>
       <div class="small"><b>Why:</b> ${x.cause === "missing" ? "the prompt has no rule for this. " : x.cause === "ignored" ? "the prompt says so, but the agent didn't follow it. " : ""}${esc(x.why)}</div>
       ${x.quote ? `<div class="rv-q small" title="${x.quoteFound ? "Found word for word in the prompt" : "Not found word for word"}">${mdInline(x.quote)}</div>` : ""}${x.fix ? `<div class="small muted"><b>Fix:</b> ${esc(x.fix)}</div>` : ""}</span></label></div>`).join("")}</div>` : `<div class="small muted">No mistakes found on this call.</div>`}
    ${plus.length ? `<div class="stack" style="gap:6px">${plus.map(x => `<div class="rv-item plus"><span class="rv-s">+</span><span><span class="rv-h">${esc(x.text)}${line(x)}${x.fromObservation ? `<span class="chip">your note</span>` : ""}</span></span></div>`).join("")}</div>` : ""}
-   ${minus.some(x => !x.addedAs) && canDo("edit") ? `<div class="row" style="gap:8px"><button class="btn sm primary" data-act="rv-fixes" ${sel.size ? "" : "disabled"}>Add ${sel.size} mistake${sel.size === 1 ? "" : "s"} to Changes</button><span class="small muted">They arrive already placed in ${esc((mainAgent() || agent).name)}'s prompt, ready to draft a fix.</span></div>` : ""}
+   ${minus.some(x => !x.addedAs) && canDo("edit") ? `<div class="row" style="gap:8px"><button class="btn sm primary" data-act="rv-fixes" ${sel.size ? "" : "disabled"}>Add ${sel.size} mistake${sel.size === 1 ? "" : "s"} to Fixes</button><span class="small muted">They arrive already placed in ${esc((mainAgent() || agent).name)}'s prompt, ready to draft a fix.</span></div>` : ""}
    <details ${K.obsDraft ? "open" : ""}><summary class="small muted">Add observations and review again</summary><div class="stack" style="gap:8px;margin-top:8px">${obs}<div><button class="btn sm ai" data-act="rv-run" ${aiOn() && canDo("edit") && !busy ? "" : "disabled"}>${busy ? "Reviewing…" : "Review again"}</button></div></div></details>
   </div>`;
 }
@@ -1022,7 +1051,7 @@ function callView(agent) {
     <span class="small muted">${c.at ? esc(new Date(c.at).toLocaleString()) + " · " : ""}${c.durationSeconds ? fmtDur(c.durationSeconds) + " · " : ""}<span class="chip acc">Sarvam v${esc(c.version || "?")}</span> · ${esc(c.language || "")}${c.contact ? " · " + esc(c.contact) : ""}${c.test ? ` · <span class="chip">test call</span>` : ""}</span></div>`;
   const src = `/api/agents/${encodeURIComponent(agent.id)}/interactions/audio?iid=${encodeURIComponent(K.id)}`;
   const player = `<div class="player">${c.hasAudio !== false ? `<audio id="callAudio" controls preload="metadata" data-src="${esc(src)}" src="${esc(src)}"></audio>` : `<div class="small muted">No recording for this call.</div>`}
-    <div class="small muted" style="margin-top:4px">${K.t && K.t.timed ? "Click a time to jump there. " : ""}Click <b>⚑ Mistake here</b> on every line where the agent went wrong (as many as you like) and say what happened and what should have happened. The AI then reads them together against the exact prompt the agent had on this call.</div></div>`;
+    <div class="small muted" style="margin-top:4px">${K.t && K.t.timed ? "Click a time to jump there. " : ""}Two ways to find mistakes, and both add them to Fixes: click <b>⚑ Mistake here</b> on the lines you noticed, then <b>Find why</b>; or let the AI review the whole call.</div></div>`;
   if (K.loading) return `<div class="stack">${head}${player}<div class="loading">Loading transcript…</div></div>`;
   if (K.error) return `<div class="stack">${head}${player}<div class="empty">${esc(K.error)}</div></div>`;
   const flags = callFlags(K.id), sel = K.sel || {};
@@ -1044,7 +1073,7 @@ function callView(agent) {
   const tray = nSel && canDo("edit") ? `<div class="batchbar"><b>${nSel} line${nSel === 1 ? "" : "s"} flagged</b><input type="text" id="g-note" data-gnote="1" placeholder="Anything about the call as a whole? (optional)" value="${esc(K.gnote || "")}" style="flex:1;min-width:200px">
     <button class="btn sm ghost" data-act="flag-clear">Clear</button><button class="btn primary ai" data-act="flag-group" ${aiOn() ? "" : "disabled"}>${nSel === 1 ? "Find why" : `Find why (${nSel} together)`}</button></div>` : "";
   return `<div class="stack" style="gap:10px">${head}${player}
-    ${flags.length ? `<div class="notice ok"><span>${flags.length} diagnosis${flags.length === 1 ? "" : "es"} on this call. They're in <a href="#" data-act="tab" data-t="changes">Make a change</a>, where you fix several together in one new version.</span></div>` : ""}
+    ${flags.length ? `<div class="notice ok"><span>${flags.length} diagnosis${flags.length === 1 ? "" : "es"} on this call. They're in <a href="#" data-act="tab" data-t="changes">Fixes</a>, where you fix several together in one new version.</span></div>` : ""}
     ${reviewPanel(agent)}
     <div class="transcript">${turns || `<div class="empty">No transcript for this call.</div>`}</div>${tray}</div>`;
 }
@@ -1055,7 +1084,7 @@ function diagCard(f) {
    ${f.text && f.text !== m.what ? `<div class="small muted">Your note: ${esc(f.text)}</div>` : ""}
    ${(m.quotes || []).length ? `<div class="small muted">From the prompt${m.diagnosedOn ? ` (${esc(m.diagnosedOn)})` : ""}:</div>${m.quotes.map(q => `<div class="quote ${q.found ? "" : "nf"}" title="${q.found ? "Found word for word in the prompt" : "Not found word for word: the AI paraphrased"}">${mdInline(q.text)}</div>`).join("")}` : ""}
    ${m.diagnosis ? `<div><b>Why:</b> ${esc(m.diagnosis)}</div>` : ""}${m.fix ? `<div><b>Fix:</b> ${esc(m.fix)}</div>` : ""}
-   <div class="small muted">${f.status === "applied" ? `<span style="color:var(--ok)">Fixed in v${esc(f.appliedIn)}</span>` : f.status === "dismissed" ? "Dismissed" : `Waiting in <a href="#" data-act="tab" data-t="changes">Make a change</a> · goes in ${esc(secTitle(m.section))}`}</div></div>`;
+   <div class="small muted">${f.status === "applied" ? `<span style="color:var(--ok)">Fixed in v${esc(f.appliedIn)}</span>` : f.status === "dismissed" ? "Dismissed" : `Waiting in <a href="#" data-act="tab" data-t="changes">Fixes</a> · goes in ${esc(secTitle(m.section))}`}</div></div>`;
 }
 const mainAgent = () => R.agentId && (R.agents || []).find(a => a.id === R.agentId);
 // On the Calls tab, "UAT" switches the calls (list, recordings, transcripts, reviews) to the agent's UAT agent.
@@ -1155,28 +1184,32 @@ function changesTab(cur) {
   const latest = latestOf(cur);
   const items = R.feedback || [];
   const counts = { new: 0, mapped: 0, applied: 0, dismissed: 0 }; items.forEach(i => counts[i.status] = (counts[i.status] || 0) + 1);
-  const mode = R.inMode || "paste";
+  // One way in for every kind of input. Whatever the source, the mistakes land in the same list below.
+  const hasCalls = !!(cur.agent && cur.agent.sarvamAppId);
+  const mode = R.inMode === "rec" && !hasCalls ? "paste" : R.inMode || "paste";
+  const srcs = [["paste", "Notes or file"], ["call", "Transcript"], ...(hasCalls ? [["rec", "Call recording"]] : [])];
+  const toFix = items.filter(i => i.status === "mapped");
   return `
   <div class="changes">
-   <details class="in-box" data-in-box ${R.inOpen != null ? (R.inOpen ? "open" : "") : (items.some(i => i.status === "mapped" || i.status === "new") ? "" : "open")}><summary class="btn">+ Add feedback or a call</summary><div class="stack" style="margin-top:16px">
-    <div class="seg" role="tablist" style="align-self:flex-start"><button type="button" data-act="in-mode" data-m="paste" aria-pressed="${mode === "paste"}">Paste feedback</button><button type="button" data-act="in-mode" data-m="call" aria-pressed="${mode === "call"}">Analyse a call</button></div>
-    ${mode === "call" ? transcriptPanel(cur, true) : `<p class="small muted">From UAT, a call review or the client. Each line becomes one item.</p>
+   <details class="in-box" data-in-box ${R.inOpen != null ? (R.inOpen ? "open" : "") : (items.some(i => i.status === "mapped" || i.status === "new") ? "" : "open")}><summary class="btn">+ Add input</summary><div class="stack" style="margin-top:16px">
+    <div class="seg" role="tablist" aria-label="Where the input comes from" style="align-self:flex-start">${srcs.map(([m, l]) => `<button type="button" data-act="in-mode" data-m="${m}" aria-pressed="${mode === m}">${l}</button>`).join("")}</div>
+    ${mode === "rec" ? `<p class="small muted">Open a call on the Calls tab. Flag the lines where the agent went wrong, or let the AI review the whole call. The mistakes come back here, already placed in the prompt.</p>
+    <div class="row"><button class="btn primary" data-act="tab" data-t="calls">Open calls</button></div>`
+    : mode === "call" ? transcriptPanel(cur, true) : `<p class="small muted">From UAT, a call review or the client. Each line becomes one item.</p>
     <label class="f">From<select id="f-src">${["Client UAT", "Founders", "Internal QA", "Call review", "Client stakeholder"].map(s => `<option ${s === (L.fbSource || "Client UAT") ? "selected" : ""}>${s}</option>`).join("")}</select></label>
     <label class="f">Paste text <span class="hint">(numbered or bulleted lists split into items)</span><textarea id="f-raw" rows="8" data-act-input="raw">${esc(L.fbRaw || "")}</textarea></label>
     <div class="dropzone" id="fbDrop">Drop an Excel, CSV, Word or text file, or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">choose a file<input type="file" id="fbFile" accept=".xlsx,.xls,.csv,.docx,.txt,.md" hidden></label><div class="small" id="fbFileMsg"></div></div>
     <div class="row"><button class="btn primary" data-act="split" ${canDo("edit") ? "" : "disabled"}>Add items</button><button class="btn ghost sm" data-act="sample-fb">Try sample feedback</button></div>`}
    </div></details>
    <div class="stack">
-    <div class="row" style="justify-content:space-between"><h2>Items to fix</h2>${items.length ? `<span class="small muted">${counts.new || 0} new · ${counts.mapped || 0} to fix · ${counts.applied || 0} done</span>` : ""}</div>
-    ${items.some(i => i.status === "new") ? `<div class="row"><button class="btn primary ai" data-act="map-all">Find where each item goes in the prompt</button></div>` : ""}
-    ${counts.mapped > 1 && canDo("edit") ? `<div class="small muted">Tick the items to fix together. One new version is made with all of them, so it's approved and pushed once. <a href="#" data-act="fb-selall">Select all ${counts.mapped}</a></div>` : ""}
-    <div class="stack" style="gap:10px">${items.length ? [...items].reverse().sort((x, y) => (FB_ORDER[x.status] ?? 9) - (FB_ORDER[y.status] ?? 9)).map(it => fbCard(it, latest)).join("") : `<div class="empty">Nothing yet. Add feedback here, or flag mistakes on the <a href="#" data-act="tab" data-t="calls">Calls</a> tab.</div>`}</div>
+    <div class="row" style="justify-content:space-between"><h2>Fixes</h2>${items.length ? `<span class="small muted">${counts.new || 0} new · ${counts.mapped || 0} to fix · ${counts.applied || 0} done · <a href="#" data-act="tab" data-t="history">all past items</a></span>` : ""}</div>
+    ${items.some(i => i.status === "new") ? `<div class="row"><button class="btn ${toFix.length ? "" : "primary "}ai" data-act="map-all">Find where each new item goes in the prompt</button></div>` : ""}
+    ${toFix.length && canDo("edit") ? `<div class="fixall"><div><b>${toFix.length} item${toFix.length === 1 ? "" : "s"} to fix.</b> <span class="small muted">The AI drafts each fix on top of the previous one, then ${openDraft(latest) ? `adds them to draft v${esc(latest.v)}` : `saves v${esc(bumpV(latest.v))} as a draft`}, so it's approved and pushed once.${toFix.length > 1 ? " To fix only some, tick them." : ""}</span></div>
+     <button class="btn primary ai" data-act="fb-batch-all" ${aiOn() ? "" : "disabled title='No AI model configured'"}>${toFix.length === 1 ? "Fix it in one version" : `Fix all ${toFix.length} in one version`}</button></div>` : ""}
+    <div class="stack" style="gap:10px">${items.length ? [...items].reverse().sort((x, y) => (FB_ORDER[x.status] ?? 9) - (FB_ORDER[y.status] ?? 9)).map(it => fbCard(it, latest)).join("") : `<div class="empty">Nothing yet. Use + Add input above, or flag mistakes on the <a href="#" data-act="tab" data-t="calls">Calls</a> tab.</div>`}</div>
    </div>
   </div>
-  ${testsPanel(cur)}
-  ${sarvamTestPanel(cur)}
-  ${fbHistory(items)}
-  ${(() => { const sel = [...(R.fbSel || [])].filter(id => items.some(i => i.id === id && i.status === "mapped")); return sel.length ? `<div class="batchbar"><b>${sel.length} selected</b><span class="small muted" style="flex:1;min-width:200px">The AI drafts each fix on top of the previous one, then ${openDraft(latest) ? `adds them to draft v${esc(latest.v)}` : `saves v${esc(bumpV(latest.v))} as a draft`} for you to review.</span><button class="btn sm ghost" data-act="fb-selnone">Clear</button><button class="btn primary ai" data-act="fb-batch" ${aiOn() ? "" : "disabled"}>Fix ${sel.length} in one new version</button></div>` : ""; })()}`;
+  ${(() => { const sel = [...(R.fbSel || [])].filter(id => items.some(i => i.id === id && i.status === "mapped")); return sel.length && sel.length < toFix.length ? `<div class="batchbar"><b>${sel.length} of ${toFix.length} ticked</b><span class="small muted" style="flex:1;min-width:200px">Only the ticked items go into the new version.</span><button class="btn sm ghost" data-act="fb-selnone">Clear</button><button class="btn primary ai" data-act="fb-batch" ${aiOn() ? "" : "disabled"}>Fix ${sel.length} in one version</button></div>` : ""; })()}`;
 }
 // Optimize: the AI proposes exact edits that remove repeated rules, settle contradictions and cut
 // wordiness. Pure shortening is ticked by default; anything that changes behaviour is left to you.
@@ -1231,7 +1264,7 @@ function transcriptPanel(cur, embedded) {
        <div class="meta"><span class="chip err">${esc(CAUSE[m.cause] || m.cause)}</span><span class="chip ${m.severity === "high" ? "err" : m.severity === "medium" ? "warn" : ""}">${esc(m.severity)}</span><span class="chip acc">${esc(secTitle(m.section))}</span><span class="chip">${esc(m.type)}</span></div>
        ${m.quotes.map(q => `<div class="small" style="border-left:3px solid ${q.found ? "var(--amber)" : "var(--line)"};background:${q.found ? "var(--amber-soft)" : "var(--sunk)"};padding:6px 10px;border-radius:4px;white-space:pre-wrap" title="${q.found ? "Found word for word in the prompt" : "Not found word for word"}">${mdInline(q.text)}</div>`).join("")}
        ${m.why ? `<div class="small"><b>Why:</b> ${esc(m.why)}</div>` : ""}${m.fix ? `<div class="small"><b>Fix:</b> ${esc(m.fix)}</div>` : ""}</div>`).join("")}
-     ${res.mistakes.length ? `<div class="row"><button class="btn primary" data-act="tx-add" ${T.sel.size ? "" : "disabled"}>Add ${T.sel.size} to feedback</button><a href="#" class="small" data-act="tx-clear">Clear</a><span class="small muted">They appear under "Fix each item", already diagnosed: draft, check and fix them like any other.</span></div>` : `<div class="row"><span class="small muted">Nothing went wrong on this call.</span><a href="#" class="small" data-act="tx-clear">Clear</a></div>`}
+     ${res.mistakes.length ? `<div class="row"><button class="btn primary" data-act="tx-add" ${T.sel.size ? "" : "disabled"}>Add ${T.sel.size} to Fixes</button><a href="#" class="small" data-act="tx-clear">Clear</a><span class="small muted">They appear in the list below, already diagnosed.</span></div>` : `<div class="row"><span class="small muted">Nothing went wrong on this call.</span><a href="#" class="small" data-act="tx-clear">Clear</a></div>`}
    </div>` : ""}
   </div>`;
 }
@@ -1321,6 +1354,7 @@ function fbCard(it, latest) {
   const where = m ? `<span class="chip acc">${esc(secTitle(m.section))}</span><span class="sev ${esc(m.severity)}">${esc(m.severity)}</span>${m.cause ? `<span>· ${esc(CAUSE[m.cause] || m.cause)}</span>` : ""}<span>· ${m.scope === "shared" ? "every agent" : "this agent only"}</span>` : "";
   const nNotes = (it.guidance || []).length;
   const open = (R.fbMore && R.fbMore.has(it.id)) || nNotes > 0;
+  const exOpen = !!(R.ex || {})[it.id]; // other agents' wording, once opened, shows in full outside the fold
   const more = mapped && edit && !ed ? `<details class="fb-more" data-fbm="${it.id}" ${open ? "open" : ""}><summary>${it.draft && !stale ? "Not quite right? Add notes for the AI, or change options" : "More options"}${nNotes ? ` · ${nNotes} note${nNotes === 1 ? "" : "s"}` : ""}</summary><div class="stack" style="gap:12px">
      <div class="fgrid"><label class="f">Section<select id="sec-${it.id}" data-act-change="resec" data-id="${it.id}">${secOpts}</select></label>
       <label class="f">Who it's for<select data-act-change="scope" data-id="${it.id}"><option value="client" ${m.scope !== "shared" ? "selected" : ""}>This agent only</option><option value="shared" ${m.scope === "shared" ? "selected" : ""}>Every agent</option></select></label></div>
@@ -1331,6 +1365,7 @@ function fbCard(it, latest) {
      <div class="row" style="gap:8px"><button class="btn sm ai" data-act="draft-notes" data-id="${it.id}" ${aiOn() ? "" : "disabled"}>${(() => { const n = it.check && it.draft && it.check.draftAt === it.draft.at ? chkSel(it).size : 0; return it.draft ? (n ? `Redraft with ${n} ticked suggestion${n === 1 ? "" : "s"} + my notes` : "Redraft with my notes") : "Draft with my notes"; })()}</button></div>
      ${m.scope === "shared" ? `<label class="check small"><input type="checkbox" id="pr-${it.id}" data-act-check="promote" data-id="${it.id}" ${it.promote !== false ? "checked" : ""}> Also log as a shared-core fix for every client</label>` : ""}
      <div class="row small muted" style="gap:6px">${layerChip(m.layer || "L6")}${m.block ? `<code class="chip">${esc(m.block)}</code>` : ""}<span class="chip">${esc(m.type)}</span><span>mapped by ${m.via === "ai" ? esc(m.provider || "AI") : "keyword rules"}</span></div>
+     ${exOpen ? "" : `<div>${examplesPanel(it)}</div>`}
      <div class="row" style="gap:12px"><a href="#" class="small" data-act="dismiss" data-id="${it.id}">Dismiss</a><a href="#" class="small" data-act="fb-del" data-id="${it.id}" style="color:var(--err)">Delete for good</a></div>
     </div></details>` : "";
   return `<div class="fb ${it.status}">
@@ -1347,11 +1382,11 @@ function fbCard(it, latest) {
      ${it.draft && !stale && !ed ? checkPanel(it) : ""}
      ${ed ? `<textarea id="ed-${it.id}" rows="10" class="mono">${esc(it.draft && !stale ? it.draft.revised : (latest.sections[m.section] || ""))}</textarea>` : ""}
      <div class="acts">
-       ${(!it.draft || stale) && !ed ? `<button class="btn sm primary ai" data-act="draft" data-id="${it.id}" ${aiOn() ? "" : "disabled title='No AI model configured'"}>${stale ? "Draft again" : "Draft fix"}</button>` : ""}
+       ${(!it.draft || stale) && !ed ? `<button class="btn sm ai" data-act="draft" data-id="${it.id}" ${aiOn() ? "" : "disabled title='No AI model configured'"}>${stale ? "Draft again" : "Draft fix"}</button>` : ""}
        ${it.draft && !stale && !ed ? `<button class="btn sm primary" data-act="apply" data-id="${it.id}" ${edit ? "" : "disabled"}>${openDraft(latest) ? `Add to draft v${esc(latest.v)}` : "Apply as new draft"}</button>` : ""}
        ${ed ? `<button class="btn sm primary" data-act="apply-edit" data-id="${it.id}">${openDraft(latest) ? `Add edit to draft v${esc(latest.v)}` : "Apply edit as new draft"}</button><button class="btn sm" data-act="cancel-edit" data-id="${it.id}">Cancel</button>` : `<button class="btn sm" data-act="edit" data-id="${it.id}">Edit by hand</button>`}
      </div>
-     ${edit ? examplesPanel(it) : ""}
+     ${edit && exOpen ? examplesPanel(it) : ""}
      ${more}` : ""}
    ${it.status === "new" ? `<div class="small muted">Not placed in the prompt yet.</div>` : ""}
    ${it.status === "dismissed" ? `<div class="row"><span class="small muted">Dismissed.</span><button class="btn sm ghost" data-act="undismiss" data-id="${it.id}">Restore</button></div>` : ""}
@@ -1605,7 +1640,7 @@ async function pushModal(vid, allowDraftChanges, target) {
     ${r.preview.map((x, i) => `<details ${i < 3 && !(uat && r.whole) ? "open" : ""}><summary class="small">${r.whole ? "New prompt (start)" : `Passage ${i + 1}`}</summary><div class="diff">${r.whole ? esc(x.after) : diffHtml(x.before, x.after)}</div></details>`).join("")}
     ${uat ? `<div class="small muted">The UAT agent becomes an exact copy of this version so you can test it on real calls. The live agent doesn't change.</div>
       <div class="row"><button class="btn primary" data-act="push-do" data-vid="${vid}" data-allow="${allowDraftChanges ? 1 : ""}" data-target="uat">Push to UAT</button></div>`
-    : `${(() => { const vv = R.cur && R.cur.versions.find(x => x.id === vid), ts = vv && testState(vv); if (!vv || !(R.tests || []).length) return ""; return ts ? (ts.failed ? `<div class="vitem warn"><span class="ic">!</span><div class="vt"><b>${ts.failed} of ${ts.total} regression tests failed on v${esc(vv.v)}</b><span>An old mistake may come back with this version. Check the tests on Make a change before pushing.</span></div></div>` : `<div class="small" style="color:var(--ok)">✓ All ${ts.total} regression tests passed on v${esc(vv.v)}.</div>`) : `<div class="vitem warn"><span class="ic">!</span><div class="vt"><b>Regression tests weren't run on v${esc(vv.v)}</b><span>Run them on Make a change first to check no fixed mistake comes back.</span></div></div>`; })()}
+    : `${(() => { const vv = R.cur && R.cur.versions.find(x => x.id === vid), ts = vv && testState(vv); if (!vv || !(R.tests || []).length) return ""; return ts ? (ts.failed ? `<div class="vitem warn"><span class="ic">!</span><div class="vt"><b>${ts.failed} of ${ts.total} regression tests failed on v${esc(vv.v)}</b><span>An old mistake may come back with this version. Check the tests on the Test step before pushing.</span></div></div>` : `<div class="small" style="color:var(--ok)">✓ All ${ts.total} regression tests passed on v${esc(vv.v)}.</div>`) : `<div class="vitem warn"><span class="ic">!</span><div class="vt"><b>Regression tests weren't run on v${esc(vv.v)}</b><span>Run them on the Test step first to check no fixed mistake comes back.</span></div></div>`; })()}
 
     <div class="row"><button class="btn primary" data-act="push-do" data-vid="${vid}" data-allow="${allowDraftChanges ? 1 : ""}">Push and go live</button><span class="small muted">Commits a new version in Sarvam. Roll back from the version table if needed.</span></div>`}</div>`;
 }
@@ -1821,7 +1856,7 @@ const ACT = {
     R.feedback = (await api("GET", `/prompts/${R.curId}/feedback`)).items;
     if (R.call && R.call.id === K.id) { K.sel = {}; K.gnote = ""; }
     render();
-    toast(`${issues.length} line${issues.length === 1 ? "" : "s"} → ${r.items.length} cause${r.items.length === 1 ? "" : "s"}. ${r.summary || ""} Added to Make a change.`);
+    toast(`${issues.length} line${issues.length === 1 ? "" : "s"} → ${r.items.length} cause${r.items.length === 1 ? "" : "s"}. ${r.summary || ""} Added to Fixes.`);
   }, "Finding why…"),
   "flag-open": el => { R.call.flagTurn = Number(el.dataset.i); R.call.flagNote = ""; render(); const t = $("#flag-note"); if (t) t.focus(); },
   "flag-cancel": () => { R.call.flagTurn = null; render(); },
@@ -1831,7 +1866,7 @@ const ACT = {
     R.feedback = (await api("GET", `/prompts/${R.curId}/feedback`)).items;
     if (R.call && R.call.id === K.id) R.call.flagTurn = null;
     render(); const d = document.getElementById("turn-" + el.dataset.i); if (d) d.scrollIntoView({ block: "center", behavior: "smooth" });
-    toast(`Found: ${(CAUSE[it.map.cause] || "").toLowerCase()}. Added to Make a change.`);
+    toast(`Found: ${(CAUSE[it.map.cause] || "").toLowerCase()}. Added to Fixes.`);
   }, "Finding why…"),
   "open-agent-calls": el => { R.agentId = el.dataset.id; R.tab = "calls"; R.call = null; R.editText = null; go(); },
   // Fix several feedback items in one version
@@ -1943,7 +1978,7 @@ const ACT = {
   "rv-turn": el => { const t = document.getElementById(`turn-${el.dataset.t}`); if (t) { t.scrollIntoView({ behavior: "smooth", block: "center" }); t.classList.add("cv-flash"); setTimeout(() => t.classList.remove("cv-flash"), 1600); } },
   "rv-fixes": el => run(el, async () => { const K = R.call, a = curAgent(), rv = K.review; const sel = K.rvSel || new Set(rv.items.map((x, i) => [x, i]).filter(([x]) => x.sign === "-" && !x.addedAs).map(([, i]) => i));
     const r = await api("POST", `/agents/${encodeURIComponent(a.id)}/interactions/review/fixes`, { iid: K.id, indexes: [...sel] }); K.review = r.review; K.rvSel = null; render();
-    toast(`${r.added} mistake${r.added === 1 ? "" : "s"} added to ${r.to}'s Changes.`); if (R.cur && R.cur.prompt.id === r.promptId) loadCur(R.curId).catch(() => { }); }),
+    toast(`${r.added} mistake${r.added === 1 ? "" : "s"} added to ${r.to}'s Fixes.`); if (R.cur && R.cur.prompt.id === r.promptId) loadCur(R.curId).catch(() => { }); }),
   "in-mode": el => { R.inMode = el.dataset.m; render(); },
   jump: el => { const t = document.getElementById(el.dataset.to); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); },
   "cv-jump": el => { const t = document.getElementById(el.dataset.to); if (t) { t.scrollIntoView({ behavior: "smooth", block: "center" }); t.parentElement.classList.add("cv-flash"); setTimeout(() => t.parentElement.classList.remove("cv-flash"), 1600); } },
@@ -1952,7 +1987,7 @@ const ACT = {
   "hunk-cancel": () => { R.hunkEdit = null; render(); },
   "hunk-undo": el => hunkChange(el, false),
   "hunk-save": el => hunkChange(el, true),
-  "opt-open": () => { R.opt = { promptId: R.cur.prompt.id, focus: "" }; render(); const p = $("#optPanel"); if (p) p.scrollIntoView({ block: "start" }); },
+  "opt-open": () => { R.opt = { promptId: R.cur.prompt.id, focus: "" }; R.tab = "prompt"; R.editText = null; R.fin = null; render(); const p = $("#optPanel"); if (p) p.scrollIntoView({ block: "start" }); },
   "opt-close": () => { R.opt = null; render(); },
   "opt-run": async () => {
     const O = R.opt, latest = latestOf(R.cur);
@@ -1977,7 +2012,7 @@ const ACT = {
     const T = R.tx, picked = [...T.sel].sort((a, b) => a - b).map(i => T.result.mistakes[i]);
     const r = await api("POST", `/prompts/${R.curId}/transcript/add`, { mistakes: picked, label: T.label, versionV: T.result.versionV, provider: T.result.provider });
     R.tx = { promptId: T.promptId, text: "", label: "", note: "", versionId: T.versionId };
-    await reloadCur(); toast(`${r.added} mistake${r.added === 1 ? "" : "s"} added to feedback. Draft and check them under Fix each item.`);
+    await reloadCur(); toast(`${r.added} mistake${r.added === 1 ? "" : "s"} added to Fixes. Draft and check them there.`);
   }, "Adding…"),
   "tx-clear": () => { R.tx.result = null; render(); },
   "fb-del": el => {
@@ -1990,6 +2025,7 @@ const ACT = {
   "gd-del": el => run(el, async () => { await api("PATCH", `/feedback/${el.dataset.id}`, { removeGuidance: Number(el.dataset.i) }); await reloadCur(); }),
   "fb-group": el => { R.fbGroup = el.dataset.g; R.fbOpen = null; render(); },
   "fb-selnone": () => { R.fbSel = new Set(); render(); },
+  "fb-batch-all": el => { R.fbSel = new Set((R.feedback || []).filter(i => i.status === "mapped").map(i => i.id)); return ACT["fb-batch"](el); },
   "fb-batch": el => run(el, async () => {
     const ids = [...R.fbSel];
     const r = await api("POST", `/prompts/${R.curId}/feedback/apply-batch`, { ids });
