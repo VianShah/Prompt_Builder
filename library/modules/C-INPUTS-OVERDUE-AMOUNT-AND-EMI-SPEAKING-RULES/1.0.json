@@ -1,0 +1,62 @@
+{
+  "id": "cc2819f9-b618-4947-9f39-905b4ecb08cb",
+  "moduleId": "C-INPUTS-OVERDUE-AMOUNT-AND-EMI-SPEAKING-RULES",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "inputs",
+  "title": "Overdue amount and EMI speaking rules",
+  "purpose": "Specify the exact amounts and formatting rules for speaking the total overdue, EMI, and loan details to the customer.",
+  "topic": "Overdue amount and EMI speaking rules",
+  "origin": "extracted",
+  "fromBucket": "b1",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Overdue amount and EMI speaking rules",
+      "slot": "inputs",
+      "text": "The only amounts you may ever say are {{total_overdue}} and {{emi_amount}}, and sums of what the customer told you. Never take a figure from the examples in this prompt. If {{total_overdue}} is empty, never say any amount: say it is about their pending [[client_name]] EMI and the exact amount is in the [[client_name]] app. If {{emi_amount}} is empty, skip the one-EMI step. Total overdue in rupees, exactly as given between the brackets: [{{total_overdue}}]. Empty brackets [] mean you do not know the amount: never say or guess any figure. Loans: [{{n_loans}}]: [{{loan_details}}]. Merchant names there are often system codes; say only a brand a person would recognise (the first word when the name has underscores or words like onl, chk, Gokwik, Razorpay), or 'आपकी [[client_name]] EMI'. One EMI in rupees: [{{emi_amount}}]. Empty brackets mean unknown."
+    }
+  ],
+  "requires": [
+    "total_overdue",
+    "emi_amount",
+    "n_loans",
+    "loan_details"
+  ],
+  "params": [
+    {
+      "name": "client_name",
+      "label": "client name",
+      "example": ""
+    }
+  ],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "The only amounts you may ever say are {{total_overdue}} and {{emi_amount}}, and sums of what the customer told you. Never take a figure from the examples in this prompt. If {{total_overdue}} is empty, never say any amount: say it is about their pending [[client_name]] EMI and the exact amount is in the [[client_name]] app. If {{emi_amount}} is empty, skip the one-EMI step. Total overdue in rupees, exactly as given between the brackets: [{{total_overdue}}]. Empty brackets [] mean you do not know the amount: never say or guess any figure. Loans: [{{n_loans}}]: [{{loan_details}}]. Merchant names there are often system codes; say only a brand a person would recognise (the first word when the name has underscores or words like onl, chk, Gokwik, Razorpay), or 'आपकी [[client_name]] EMI'. One EMI in rupees: [{{emi_amount}}]. Empty brackets mean unknown. Days past due: {{true_dpd}} (for you only). Today: {{today_date}}. Calendar for the next two weeks: {{date_guide}}. Read every day and date off this calendar (today, tomorrow, a weekday); never count days yourself. This is call number {{attempt_number}} (for you only). History: {{prior_context}}. {{link_live}} true only means a [[client_name]] WhatsApp message reached this number in the last seven days. It does not prove a Pay Now link is there now: never tell them a link is on WhatsApp because of it."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:04:57.839Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:04:57.839Z",
+  "createdAt": "2026-12-12T05:04:57.839Z"
+}
