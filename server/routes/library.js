@@ -46,13 +46,43 @@ const starterOf = type => ({ agentType: type, starter: true, greeting: { desc: '
 // For building prompts: the confirmed structure, or the starter one.
 async function skeletonFor(type) { return (await skeletonOf(type)) || starterOf(type); }
 // Latest version of every library entry of this type.
+// Rule entries only. Best whole sections (origin "section") are kept apart: see bestSectionsOf.
 async function entriesOf(type) {
-  const all = await db.list('modules', m => (m.agentType || 'collections') === type);
+  const all = await db.list('modules', m => (m.agentType || 'collections') === type && m.origin !== 'section');
   const by = new Map();
   all.forEach(m => { const cur = by.get(m.moduleId); if (!cur || cmpV(m.v, cur.v) > 0) by.set(m.moduleId, m); });
   return [...by.values()];
 }
 // Agents of this type that have a prompt in the builder.
+// The best whole section per section of the structure, picked from the ticked agents by the extract job.
+// Each section has one module id; a new pick is a new version, a draft until an approver approves it.
+// latest: the newest version (what the Library page shows); approved: the newest approved one (what New agent offers).
+const bestSectionId = (type, secId) => `${type === 'sales' ? 'S' : 'C'}-BEST-${lt.slug(secId).toUpperCase()}`.slice(0, 60);
+async function bestSectionsOf(type) {
+  const all = await db.list('modules', m => (m.agentType || 'collections') === type && m.origin === 'section');
+  const by = {};
+  all.forEach(m => { const b = by[m.section] || (by[m.section] = { latest: null, approved: null });
+    if (!b.latest || cmpV(m.v, b.latest.v) > 0) b.latest = m;
+    if (m.status === 'approved' && (!b.approved || cmpV(m.v, b.approved.v) > 0)) b.approved = m; });
+  return by;
+}
+const bestSectionView = m => m && { ref: `M:${m.id}`, id: m.id, moduleId: m.moduleId, v: m.v, section: m.section, title: m.title, status: m.status, reason: m.purpose || '',
+  agent: ((m.sourceAgents || [])[0] || {}).name || '', version: m.fromVersion || null, text: (m.rules && m.rules[0] && m.rules[0].text) || '', alternatives: (m.alternatives || []).map(a => a.agent) };
+async function saveBestSection(type, sec, cands, pick, user) {
+  const best = cands[pick.index], text = String(best.text).trim();
+  const cur = (await bestSectionsOf(type))[sec.id], latest = cur && cur.latest;
+  if (latest && norm((latest.rules[0] || {}).text) === norm(text)) return false; // the same pick as last time
+  const mid = latest ? latest.moduleId : bestSectionId(type, sec.id);
+  const v = latest ? `${Number(String(latest.v).split('.')[0]) + 1}.0` : '1.0';
+  await db.put('modules', { id: uid(), moduleId: mid, v, status: 'draft', agentType: type, section: sec.id, title: `Best ${sec.title}`, purpose: pick.reason, topic: sec.title, origin: 'section',
+    rules: [{ id: 'R1', title: sec.title, slot: sec.id, text }], requires: [...new Set((text.match(/\{\{\s*(\w+)\s*\}\}/g) || []).map(x => x.replace(/[{}\s]/g, '')))],
+    params: [...new Set((text.match(/\[\[(\w+)\]\]/g) || []).map(x => x.slice(2, -2)))].map(n => ({ name: n, label: n.replace(/_/g, ' '), example: '' })),
+    options: [], exits: [], policyDeps: [], tests: [], sourceAgents: [{ id: best.agentId, name: best.agent }], fromVersion: best.version || null,
+    alternatives: cands.filter((_, i) => i !== pick.index).map(c => ({ agent: c.agent, text: c.text })).slice(0, 6),
+    owner: user.email, history: [{ at: now(), by: user.email, action: 'picked as best section', note: `From ${best.agent}${best.version ? ` (Sarvam v${best.version})` : ''}, out of ${cands.length}: ${pick.reason}` }] });
+  return true;
+}
+
 async function agentsOf(type) {
   const [agents, prompts] = await Promise.all([db.list('agents'), db.list('prompts')]);
   return agents.filter(a => agentTypeOf(a) === type).map(a => { const p = prompts.find(x => x.agentId === a.id);
@@ -118,7 +148,9 @@ const entryView = (m, agentDocs = []) => ({ tags: entryTags(m, agentDocs), byBuc
 r.get('/library/:type', h(async (req, res) => {
   const type = typeOf(req);
   const [sk, entries, agents] = await Promise.all([skeletonFor(type), entriesOf(type), agentsOf(type)]);
-  res.json({ type, skeleton: sk, entries: entries.map(m => entryView(m, agents)), builtins: builtinsFor(type, sk, {}), agents, job: jobs[type] || null, categories: lt.CATEGORY_T });
+  const best = await bestSectionsOf(type);
+  const bestSections = Object.values(best).map(b => ({ ...bestSectionView(b.latest), approved: bestSectionView(b.approved) }));
+  res.json({ type, skeleton: sk, entries: entries.map(m => entryView(m, agents)), bestSections, builtins: builtinsFor(type, sk, {}), agents, job: jobs[type] || null, categories: lt.CATEGORY_T });
 }));
 
 // What a job may learn from: only the agents ticked as best practice, never "everything".
@@ -212,6 +244,10 @@ async function runExtract(type, user) {
     if (rules.length) {
       try { const { groups } = await lt.mergeSection({ section: sec, rules, signal }); for (const g of groups) { if (await saveGroup(type, sk, sec, g, g.members.map(i => rules[i]), user)) J.created++; else J.updated++; } }
       catch (e) { if (e.code === 'cancelled') return finishStopped(J, user, type); J.errors.push(`${sec.title}: ${e.publicMessage || e.message}`); }
+      // The whole section as each agent wrote it, in its own order; the best one is kept as a draft to approve.
+      const cands = [...new Set(rules.map(x => x.agentId))].map(id => { const own = rules.filter(x => x.agentId === id); return { agentId: id, agent: own[0].agent, version: own[0].version, text: own.map(x => x.text).join('\n\n') }; });
+      try { J.step = `Picking the best ${sec.title}`; const pick = await lt.pickBestSection({ section: sec, candidates: cands, signal }); if (await saveBestSection(type, sec, cands, pick, user)) J.bestSaved = (J.bestSaved || 0) + 1; }
+      catch (e) { if (e.code === 'cancelled') return finishStopped(J, user, type); J.errors.push(`Best ${sec.title}: ${e.publicMessage || e.message}`); }
     }
     J.done++;
   }

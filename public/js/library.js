@@ -199,9 +199,35 @@ function npSource(np, lib) {
    </div>
    ${s.kind === "agent" ? (agents.length ? `<div class="np-agents">${agents.map(card).join("")}</div>
      <label class="check small"><input type="checkbox" data-act-check="np-adapt" ${s.adapt ? "checked" : ""}> Tailor every rule to ${esc(np.info.client || "this client")} (recommended). Unticked, only other clients' names are replaced.</label>` : `<div class="small muted">No ${npTypeT(np.info.type).toLowerCase()} agent has a prompt in the builder yet.</div>`) : ""}
+   ${npBestChecklist(np, lib)}
    <div class="small muted">The structure: <b>Greeting</b> · ${lib.skeleton.sections.map(x => `${esc(x.title)}${x.mandatory ? "" : " <span class='muted'>(optional)</span>"}`).join(" · ")}</div>
    ${npAll(np).length ? `<div class="small" style="color:var(--warn)">Continuing replaces the ${npAll(np).length} rules already in Review.</div>` : ""}
    <div class="step-foot"><button class="btn ghost" data-act="np-step" data-i="0">← Back</button><span class="row" style="gap:8px">${busy ? `<button class="btn" data-act="np-stop">Stop</button>` : ""}<button class="btn primary ${s.kind === "blank" ? "" : "ai"}" data-act="np-go-review" ${(s.kind === "agent" && !s.agentId) || busy ? "disabled" : ""}>${busy ? esc(busy.label) : s.kind === "library" ? "Recommend and tailor →" : s.kind === "agent" ? "Copy and tailor →" : "Next: Review →"}</button></span></div></div>`;
+}
+// Approved best sections, offered at Source. Ticked ones (all, until unticked) replace what the source gives for that
+// section and arrive in Review as one proposal each, tailored to the client.
+const npBestOffered = lib => (lib.bestSections || []).filter(b => b.approved && lib.skeleton.sections.some(s => s.id === b.section));
+const npBestOn = (np, secId) => !(np.source.best && np.source.best[secId] === false);
+function npBestChecklist(np, lib) {
+  const list = npBestOffered(lib); if (!list.length) return "";
+  const title = id => (lib.skeleton.sections.find(s => s.id === id) || {}).title || id;
+  const on = list.filter(b => npBestOn(np, b.section)).length;
+  return `<section class="np-sec"><div><h3>Proven sections from the library</h3><p class="small muted">Approved best versions of these sections are in the library. Tick the ones to use: each replaces what the source above gives for that section, is tailored to ${esc(np.info.client || "this client")}, and arrives in Review for you to accept. ${on} of ${list.length} ticked.</p></div>
+   ${list.map(b => `<div class="np-best"><label class="check"><input type="checkbox" data-act-check="np-best" data-sec="${esc(b.section)}" ${npBestOn(np, b.section) ? "checked" : ""}><span><b>${esc(title(b.section))}</b> <span class="small muted">· from ${esc(b.approved.agent)} · v${esc(b.approved.v)} approved</span>${b.approved.reason ? `<div class="small muted">${esc(b.approved.reason)}</div>` : ""}</span></label>
+     <details><summary class="small">Read it</summary><div class="np-text small" style="margin-top:6px">${mdInline(b.approved.text).replace(/\n/g, "<br>")}</div></details></div>`).join("")}</section>`;
+}
+// Puts the ticked best sections into Review. Returns false when the tailoring was stopped.
+async function npApplyBest(np, lib) {
+  const picks = npBestOffered(lib).filter(b => npBestOn(np, b.section)); if (!picks.length) return true;
+  let tl = null;
+  if (aiOn()) { tl = await npLong("Tailoring the best sections…", sig => api("POST", `/library/${np.info.type}/adapt`, { info: npInfo(np), rules: picks.map(b => ({ id: b.section, section: b.section, title: b.title, text: b.approved.text })) }, { signal: sig })); if (!tl) return false; }
+  picks.forEach(b => {
+    const a = tl && (tl.rules || []).find(x => String(x.id) === b.section), sec = b.section;
+    np.secs[sec] = [];
+    npAdd(np, sec, { text: a ? a.text : b.approved.text, title: b.title, ref: b.approved.ref, agents: [b.approved.agent], best: { agent: b.approved.agent, v: b.approved.v }, reason: b.approved.reason,
+      ai: a && tl.via === "ai" ? a.decision : null, change: a && a.adapted ? a.reason : "", original: a && a.adapted ? b.approved.text : null, category: a && a.category });
+  });
+  return true;
 }
 // One bar for every open question: answer them beside their rules, then apply all in a single AI call.
 const NP_NA = /^\s*(n\/?a|not applicable|na|skip|dismiss|don'?t (want to )?answer.*|no answer)\s*\.?\s*$/i;
@@ -224,7 +250,7 @@ function npRuleBox(np, secId, x, sk) {
   const ed = R.npEdit === x.id, rf = R.npRefine === x.id, dec = x.decision || "accepted";
   if (dec === "rejected") return `<div class="np-rule rejected"><div class="row" style="gap:8px"><span class="chip">${esc(NP_CATS[x.category] || "Other")}</span><span class="small muted" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Rejected · ${esc(x.title || x.text.slice(0, 90))}</span><a href="#" class="small" data-act="np-dec" data-id="${x.id}" data-d="pending">Undo</a></div></div>`;
   // savedToLib is unset on rules rewritten before saving to the library became opt-in: those were always saved.
-  const origin = x.refined ? `<span class="chip acc">${x.savedToLib !== false ? "rewritten · saved to library" : "rewritten for this agent"}</span>` : x.ref && x.ref.startsWith("B:") ? `<span class="chip">built-in</span>` : x.ref ? `<span class="chip">library${x.agents && x.agents.length ? ` · ${x.agents.length} agent${x.agents.length === 1 ? "" : "s"}` : ""}${x.fit != null ? ` · ${x.fit}% fit` : ""}</span>` : x.from && x.from.agent ? `<span class="chip">from ${esc(x.from.agent)}</span>` : `<span class="chip">written here</span>`;
+  const origin = x.best && !x.refined ? `<span class="chip acc">best section · from ${esc(x.best.agent)}</span>` : x.refined ? `<span class="chip acc">${x.savedToLib !== false ? "rewritten · saved to library" : "rewritten for this agent"}</span>` : x.ref && x.ref.startsWith("B:") ? `<span class="chip">built-in</span>` : x.ref ? `<span class="chip">library${x.agents && x.agents.length ? ` · ${x.agents.length} agent${x.agents.length === 1 ? "" : "s"}` : ""}${x.fit != null ? ` · ${x.fit}% fit` : ""}</span>` : x.from && x.from.agent ? `<span class="chip">from ${esc(x.from.agent)}</span>` : `<span class="chip">written here</span>`;
   const ai = x.ai && NP_AI_T[x.ai];
   return `<div class="np-rule ${ed || rf ? "on" : ""} ${dec === "pending" ? "pending" : ""}">
    <div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip">${esc(NP_CATS[x.category] || "Other")}</span>${ai ? `<span class="chip ${ai[0]}">${ai[1]}</span>` : ""}${dec === "accepted" ? `<span class="chip ok">✓ accepted</span>` : `<span class="chip">to review</span>`}${x.title ? `<span class="small muted">${esc(x.title)}</span>` : ""}</div>
@@ -386,7 +412,7 @@ function libJobLine(job) {
   if (!job) return "";
   if (job.state === "running") return `<div class="small">${esc(job.step || "Working")}… ${job.done} of ${job.total}</div><div class="bar" style="max-width:none;height:6px"><i style="width:${Math.round(100 * job.done / Math.max(1, job.total))}%"></i></div>${usedLine(job)}`;
   const probs = (job.errors || []).length ? ` · <span style="color:var(--warn)">${job.errors.length} problem${job.errors.length === 1 ? "" : "s"}: ${esc(job.errors.slice(0, 2).join("; "))}</span>` : "";
-  if (job.state === "done") return `<div class="small muted">Last build: ${job.read} agent${job.read === 1 ? "" : "s"} read, ${job.created} new entries, ${job.updated} updated${job.wordingTotal != null ? `. Firmer wordings: ${job.worded} written, ${job.wordingSame} the same in every bucket` : ""}${probs}.</div>${usedLine(job)}`;
+  if (job.state === "done") return `<div class="small muted">Last build: ${job.read} agent${job.read === 1 ? "" : "s"} read, ${job.created} new entries, ${job.updated} updated${job.bestSaved ? `, ${job.bestSaved} best section${job.bestSaved === 1 ? "" : "s"} to approve` : ""}${job.wordingTotal != null ? `. Firmer wordings: ${job.worded} written, ${job.wordingSame} the same in every bucket` : ""}${probs}.</div>${usedLine(job)}`;
   if (job.state === "stopped") return `<div class="small"><b>Stopped.</b> ${job.created + job.updated ? `${job.created + job.updated} entr${job.created + job.updated === 1 ? "y" : "ies"} already saved ${job.created + job.updated === 1 ? "was" : "were"} kept.` : "Nothing was saved."}${probs}</div>${usedLine(job)}`;
   if (job.state === "failed") return `<div class="small" style="color:var(--err)">The build failed: ${esc(job.error || "")}</div>`;
   return "";
@@ -443,7 +469,22 @@ function viewLibraryPage() {
   const others = (R.agents || []).filter(a => a.sarvamAppId);
   const agentsPanel = `<details class="np-sec" data-keep="libAgents" ${keepOpen("libAgents")}><summary><b>Agents and their type</b> <span class="small muted">· ${lib.agents.length} ${npTypeT(type).toLowerCase()}</span></summary><div class="stack" style="gap:6px;margin-top:10px">
     ${others.map(a => `<div class="row" style="justify-content:space-between"><span>${esc(a.name)} <span class="small muted">${esc(a.client || "")}</span></span>${canDo("approve") ? npSegAgent(a) : `<span class="small muted">${npTypeT(a.agentType || "collections")}</span>`}</div>`).join("") || `<div class="small muted">No agents loaded. Refresh on the Agents page.</div>`}</div></details>`;
-  return head + tabs + `<div class="stack">${bestPanel}${skPanel}${docs}${fill}${agentsPanel}</div>`;
+  return head + tabs + `<div class="stack">${bestPanel}${skPanel}${libBestSectionsPanel(lib, sk)}${docs}${fill}${agentsPanel}</div>`;
+}
+// Best whole sections: picked by the extract job from the ticked agents, one per section. A new pick is a draft
+// until an approver approves it on its page; New agent offers only approved ones.
+function libBestSectionsPanel(lib, sk) {
+  if (!sk) return "";
+  const by = Object.fromEntries((lib.bestSections || []).map(b => [b.section, b]));
+  const rows = sk.sections.map(s => { const b = by[s.id];
+    if (!b) return `<div class="row lib-best" style="gap:8px"><b class="small" style="min-width:180px">${esc(s.title)}</b><span class="small muted">No best version yet.</span></div>`;
+    const ap = b.approved, waiting = b.status !== "approved";
+    return `<div class="row lib-best" style="gap:8px;align-items:flex-start"><b class="small" style="min-width:180px">${esc(s.title)}</b>
+     <span style="flex:1;min-width:220px" class="small">${ap ? `<span class="chip ok">v${esc(ap.v)} approved · offered in New agent</span> ` : ""}${waiting ? `<span class="chip warn">v${esc(b.v)} waiting for approval</span> ` : ""}from <b>${esc(b.agent)}</b>${b.alternatives.length ? ` <span class="muted">· chosen over ${b.alternatives.map(esc).join(", ")}</span>` : ""}${b.reason ? `<div class="muted">${esc(b.reason)}</div>` : ""}</span>
+     <a href="#" class="small" data-act="lib-entry" data-id="${esc(b.id)}">${waiting && canDo("approve") ? "Read and approve" : "Read"}</a></div>`; }).join("");
+  const n = (lib.bestSections || []).length, nOk = (lib.bestSections || []).filter(b => b.approved).length, nWait = (lib.bestSections || []).filter(b => b.status !== "approved").length;
+  return `<details class="np-sec" data-keep="libBestSecs" ${R.keepOpen && "libBestSecs" in R.keepOpen ? keepOpen("libBestSecs") : nWait ? "open" : ""}><summary><b>Best sections</b> <span class="small muted">· ${n ? `${nOk} of ${sk.sections.length} approved${nWait ? `, ${nWait} waiting for approval` : ""}` : "none yet"}</span></summary>
+   <div class="stack" style="gap:8px;margin-top:8px"><p class="small muted" style="margin:0">When you extract best practices, the best whole version of each section is picked from the ticked agents and kept here as a draft. Once approved, New agent offers it as a ready-made section. Other lenders' names, links and numbers are replaced with placeholders.</p>${rows}</div></details>`;
 }
 const npSegAgent = a => `<div class="seg">${NP_TYPES.map(([k, l]) => `<button type="button" data-act="agent-type" data-id="${esc(a.id)}" data-v="${k}" aria-pressed="${(a.agentType || "collections") === k}">${l}</button>`).join("")}</div>`;
 function skEditor(p) {
@@ -546,6 +587,7 @@ Object.assign(ACT, {
       if (!(await npRecommend(np, true))) return;
       np.sourceAgent = null;
     } else { np.secs = Object.fromEntries(sk.sections.map(s => [s.id, []])); np.rec = null; np.sourceAgent = null; R.npBestNote = "Clean slate: each section shows the best library rules for your objective. Add them, write your own, or click Recommend from library."; }
+    if (!(await npApplyBest(np, libOf(type)))) toast("The source is in Review. The best sections were not added: tailoring was stopped.");
     np.sourced = true; np.step = 2; R.npReview = null; R.npCat = null; commit(); window.scrollTo(0, 0);
   }),
   "np-recommend": el => run(el, async () => { const np = npState(); if (await npRecommend(np, false)) commit(); }),
@@ -773,6 +815,7 @@ document.addEventListener("change", e => {
   const el = e.target;
   if (el.dataset.libF) { const F = R.libF || (R.libF = {}); F[el.dataset.libF] = el.type === "checkbox" ? el.checked : el.value; if (el.dataset.libF !== "q") render(); return; }
   if (el.dataset.actCheck === "np-adapt") { npState().source.adapt = el.checked; commit(); return; }
+  if (el.dataset.actCheck === "np-best") { const s = npState().source; s.best = { ...(s.best || {}), [el.dataset.sec]: el.checked }; commit(); return; }
   if (el.dataset.actCheck === "np-kb-lookup") { npState().kb.lookup = el.checked; commit(); return; }
   if (el.dataset.actCheck === "np-kb-inline") { npState().kb.inline = el.checked; commit(); return; }
   if (el.dataset.np && el.tagName === "SELECT") { const np = npState(), [a, b] = el.dataset.np.split("."); np[a][b] = el.value; saveLocal(); render(); }

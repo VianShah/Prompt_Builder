@@ -119,6 +119,27 @@ Reply with only JSON: {"groups": [{"title": "", "purpose": "", "members": [1, 2]
   return { groups, provider: r.provider };
 }
 
+// ---------- the best whole section ----------
+// candidates: [{ agent, text }] = one section as each best-practice agent wrote it. Returns the index of the
+// best one and why. Without an answer from the AI, the most complete (longest) is kept and that is said.
+async function pickBestSection({ section, candidates, signal }) {
+  if (candidates.length === 1) return { index: 0, reason: `The only ticked agent with this section.`, provider: null };
+  const longest = () => candidates.reduce((b, c, i) => String(c.text).length > String(candidates[b].text).length ? i : b, 0);
+  const req = `Below is the same section, "${section.title}"${section.desc ? ` (${section.desc})` : ''}, as written in ${candidates.length} live voice agents.
+Choose the ONE version that is best to reuse in new agents: complete (covers the cases this section must cover), clear and unambiguous, consistent, and compliant (never coercive, never threatening, no discussing the debt with third parties). Do not prefer a version just because it is longer.
+Give a one-sentence reason, naming what it does better than the others.
+
+${candidates.map((c, i) => `[${i + 1}] (${clip(c.agent, 60)})\n${clip(c.text, 6000)}`).join('\n\n')}
+
+Reply with only JSON: {"best": 1, "reason": ""}`;
+  try {
+    const r = await llm.json(req, { maxTokens: 2000, timeoutMs: 180000, signal });
+    const i = Number(r.data && r.data.best) - 1;
+    if (i >= 0 && i < candidates.length) return { index: i, reason: clip((r.data && r.data.reason) || '', 300), provider: r.provider };
+  } catch (e) { if (e.code === 'cancelled') throw e; }
+  return { index: longest(), reason: 'The AI could not compare them, so the most complete version was kept. Check it before approving.', provider: null };
+}
+
 // ---------- pick the best rules for a new agent ----------
 // candidates: { sectionId: [{ ref, title, purpose, text, agents, status }] }
 async function bestModules({ skeleton, info, candidates }) {
@@ -408,5 +429,5 @@ function normProfile(d) {
   };
 }
 
-module.exports = { TYPES, slug, deriveSkeleton, extractRules, mergeSection, bestModules, refineRule, refineWithAnswers, bucketWording, libraryFromDocs, splitBySkeleton,
+module.exports = { TYPES, slug, deriveSkeleton, extractRules, mergeSection, pickBestSection, bestModules, refineRule, refineWithAnswers, bucketWording, libraryFromDocs, splitBySkeleton,
   CATEGORY_T, categoryOf, adaptRules, recommend, localFit, agentProfile, normProfile, clientBrief, WEAK };

@@ -703,3 +703,7 @@ input[type=search]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 
 /* AI off: the banner explains it once, so the disabled AI buttons are hidden instead of greyed out. */
 body.ai-off .btn.ai[disabled]{display:none}
+
+/* Best sections: the Library list and the New agent checklist. */
+.lib-best,.np-best{padding:8px 0;border-top:1px dashed var(--line)}
+.np-best{display:flex;flex-direction:column;gap:4px}
