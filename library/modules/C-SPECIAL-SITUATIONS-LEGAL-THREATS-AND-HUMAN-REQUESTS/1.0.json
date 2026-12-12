@@ -1,0 +1,59 @@
+{
+  "id": "df9eadc1-32d2-4fd3-82e3-55ee251b91d2",
+  "moduleId": "C-SPECIAL-SITUATIONS-LEGAL-THREATS-AND-HUMAN-REQUESTS",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Legal threats and human requests",
+  "purpose": "Respond to legal mentions or requests for a manager/senior by escalating or transferring to a colleague.",
+  "topic": "Legal threats and human requests",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Legal threats and human requests",
+      "slot": "special-situations",
+      "text": "If the borrower mentions legal, police, RBI, consumer court, or a complaint about the caller, never counter. Check with a colleague using reason escalate; if no colleague, use the legal closing. If the borrower asks for a person, senior, or manager, check with a colleague using reason human_request straight away. Legal, police, RBI, a complaint about a caller: never counter. The colleague check with reason escalate; if no colleague, the legal closing (escalate). Asks for a person, senior or manager: the colleague check with reason human_request straight away."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    },
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "If the borrower mentions legal, police, RBI, consumer court, or a complaint about the caller, never counter. Check with a colleague using reason escalate; if no colleague, use the legal closing. If the borrower asks for a person, senior, or manager, check with a colleague using reason human_request straight away."
+    },
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "Legal, police, RBI, a complaint about a caller: never counter. The colleague check with reason escalate; if no colleague, the legal closing (escalate). Discount, waiver, settlement: the colleague check with reason settlement, once. If no colleague: there is no discount; clearing today stops the late fees. At ninety days or more past due you may raise a late-fee waiver request if they pay in full this week; never promise it. Asks for a person, senior or manager: the colleague check with reason human_request straight away. 'Fraud call है?' / doubts the call: it's [[client_name]]'s official call; payment only ever through the Pay Now link or the app, never to a person; they can see the overdue in the app. No pressure on that turn. 'AI हो?': 'जी, मैं [[client_name]] की virtual assistant [[agent_name]] हूँ।' Then carry on. What is this EMI for: once, from {{loan_details}}: the purchase it is for. Asked again: the full detail is in the app. Charges, breakup: the total pending is the section 3 total (if known); the breakup is in the app. They say it's less: no argument, ask them to clear what the app shows. Asks to be called back at a time: first call tool:check_callback_time with the time exactly as they said it, and tool:check_date too when they name a day other than today. If both pass, take it and use the callback closing. If it is before 8 AM or after 7 PM, never accept it and never close yet: in one turn say calls can only come between सुबह आठ and शाम सात, and offer the nearest slot inside it, then wait for their answer. Same for a time a family member gives. Why so many calls: calls come because the EMI is pending. Never say calls will stop. The line breaks up mid-call: once, 'आवाज़ कट रही है, सुनाई दे रहा है?' Still unclear: the bad-line closing (callback). Never accuse them of avoiding you. No common language after two tries: close politely (language_barrier)."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:35.561Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:35.561Z",
+  "createdAt": "2026-12-12T05:05:35.561Z"
+}
