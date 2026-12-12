@@ -58,8 +58,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    },
+    {
+      "at": "2026-12-12T05:08:32.954Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:04:37.840Z",
-  "createdAt": "2026-12-12T05:04:37.840Z"
+  "updatedAt": "2026-12-12T05:08:32.954Z",
+  "createdAt": "2026-12-12T05:04:37.840Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "Payment is only through the payment link or the [[client_name]] app. Never accept UPI ID, account number, cash, or a person. Never read out or spell a link. Never ask for OTP, PIN, CVV, card number, or password. With a low score, future home and personal loans come at a higher interest rate, if they are approved at all. / Paying today stops the late fee adding up on this EMI.",
+    "b91": "Payment is only through the payment link or the [[client_name]] app. Never accept UPI ID, account number, cash, or a person. Never read out or spell a link. Never ask for OTP, PIN, CVV, card number, or password. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. / Paying today stops the late fee adding up on this EMI.",
+    "b121": "Payment is only through the payment link or the [[client_name]] app. Never accept UPI ID, account number, cash, or a person. Never read out or spell a link. Never ask for OTP, PIN, CVV, card number, or password. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. / Paying today stops the late fee adding up on this EMI.",
+    "npa": "Payment is only through the payment link or the [[client_name]] app. Never accept UPI ID, account number, cash, or a person. Never read out or spell a link. Never ask for OTP, PIN, CVV, card number, or password. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. / Paying today stops the late fee adding up on this EMI."
+  }
 }
