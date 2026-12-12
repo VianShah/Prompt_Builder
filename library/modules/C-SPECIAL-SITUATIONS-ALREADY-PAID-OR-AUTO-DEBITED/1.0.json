@@ -1,0 +1,55 @@
+{
+  "id": "e04f472d-121e-45bf-8d61-f6b91b59c484",
+  "moduleId": "C-SPECIAL-SITUATIONS-ALREADY-PAID-OR-AUTO-DEBITED",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Already paid or auto-debited",
+  "purpose": "Handle cases where the borrower claims the loan is already paid, auto-debited, or closed.",
+  "topic": "Already paid or auto-debited",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Already paid or auto-debited",
+      "slot": "special-situations",
+      "text": "If the borrower says they already paid, were auto-debited, or closed the loan, never argue and never say you will update records. Ask for the date and amount together, once. Go straight to the paid-claim closing."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    },
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "Never argue and never say you'll update records. If they haven't said the date and amount, ask for both together, once. Then the paid-claim closing (paid_claim)."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:30.917Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:30.917Z",
+  "createdAt": "2026-12-12T05:05:30.917Z"
+}
