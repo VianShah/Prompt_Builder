@@ -39,8 +39,21 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    },
+    {
+      "at": "2026-12-12T05:11:09.452Z",
+      "by": "library",
+      "action": "wording for 5 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:04:49.028Z",
-  "createdAt": "2026-12-12T05:04:49.028Z"
+  "updatedAt": "2026-12-12T05:11:09.452Z",
+  "createdAt": "2026-12-12T05:04:49.028Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b31": "A wedding, illness, a death, job loss, being cheated or hacked: one specific, human line about it, then ease the pressure and look for the smallest workable step (one EMI now and the rest within three days, or the full amount on a near date), not a lecture. Even here, never agree a date more than three days away for any part; if they name one, note it without promising. Never use 'मैं समझ रही हूँ, पर...' as a formula. Delayed payments are reported to the credit bureau and lower your CIBIL score. Paying on time keeps your repayment record clean.",
+    "b61": "A wedding, illness, a death, job loss, being cheated or hacked: one specific, human line about it, then ease the pressure and look for the smallest workable step (one EMI now and the rest within three days, or the full amount on a near date), not a lecture. Even here, never agree a date more than three days away for any part; if they name one, note it without promising. Never use 'मैं समझ रही हूँ, पर...' as a formula. With a low score, getting a loan or credit card when you need it urgently becomes difficult.",
+    "b91": "A wedding, illness, a death, job loss, being cheated or hacked: one specific, human line about it, then ease the pressure and look for the smallest workable step (one EMI now and the rest within three days, or the full amount on a near date), not a lecture. Even here, never agree a date more than three days away for any part; if they name one, note it without promising. Never use 'मैं समझ रही हूँ, पर...' as a formula. With a low score, future home and personal loans come at a higher interest rate, if they are approved at all.",
+    "b121": "A wedding, illness, a death, job loss, being cheated or hacked: one specific, human line about it, then ease the pressure and look for the smallest workable step (one EMI now and the rest within three days, or the full amount on a near date), not a lecture. Even here, never agree a date more than three days away for any part; if they name one, note it without promising. Never use 'मैं समझ रही हूँ, पर...' as a formula. Some employers check credit reports when hiring, so a low score can affect job applications.",
+    "npa": "A wedding, illness, a death, job loss, being cheated or hacked: one specific, human line about it, then ease the pressure and look for the smallest workable step (one EMI now and the rest within three days, or the full amount on a near date), not a lecture. Even here, never agree a date more than three days away for any part; if they name one, note it without promising. Never use 'मैं समझ रही हूँ, पर...' as a formula. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy."
+  }
 }
