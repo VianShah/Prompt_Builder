@@ -4,7 +4,7 @@
 // Library page: confirm the structure (skeleton) of each agent type, fill the library from the live
 // agents (or from documents), and approve entries.
 // New prompt:   1 Client · 2 Source (recommended from the library, a live agent, or a clean slate; every rule
-// tailored to the client) · 3 Review (accept, modify or reject each rule, by kind) · 4 Knowledge base.
+// tailored to the client) · 3 Review (accept, edit or reject each rule, by kind) · 4 Knowledge base.
 
 const NP_TYPES = [["collections", "Collections"], ["sales", "Sales"]];
 const npTypeT = t => (NP_TYPES.find(x => x[0] === t) || [t, t])[1];
@@ -69,6 +69,7 @@ function sectionEntries(type, secId, info, rec) {
     .sort((a, b) => (b.rec - a.rec) || (b.fit - a.fit));
 }
 const npRules = (np, id) => np.secs[id] || (np.secs[id] = []);
+const npBulkOk = x => x.decision === "pending" && x.category !== "compliance";
 const npLive = (np, id) => npRules(np, id).filter(x => x.decision !== "rejected");
 function npAdd(np, secId, rule) {
   const list = npRules(np, secId);
@@ -128,16 +129,20 @@ const npVars = np => [...new Set((npAllText(np).match(/\{\{\s*(\w+)\s*\}\}/g) ||
 
 // ---------- New prompt view ----------
 const NP_STEPS = ["Client", "Source", "Review", "Knowledge base"];
+// Review and Knowledge base open only once a source has been applied, so Review never starts empty by accident.
+// Prompts started before this flag existed count as sourced when they already have rules or a greeting.
+const npSourced = np => !!(np.sourced || npAll(np).length || String(np.greeting || "").trim());
 function viewNewPrompt() {
   const np = npState(), lib = libOf(np.info.type);
   const ready = !!(np.info.client.trim() && np.info.objective.trim());
-  const steps = `<div class="np-steps">${NP_STEPS.map((s, i) => `<button type="button" data-act="np-step" data-i="${i}" aria-current="${i === np.step ? "step" : "false"}" ${i > 0 && (!lib || !ready) ? "disabled" : ""}><span class="n">${i + 1}</span>${s}</button>`).join('<span class="sep">—</span>')}</div>`;
+  const steps = `<div class="np-steps">${NP_STEPS.map((s, i) => `<button type="button" data-act="np-step" data-i="${i}" aria-current="${i === np.step ? "step" : "false"}" ${i > 0 && (!lib || !ready) || i > 1 && !npSourced(np) ? "disabled" : ""} ${i > 1 && !npSourced(np) ? `title="Choose a source in step 2 first"` : ""}><span class="n">${i + 1}</span>${s}</button>`).join('<span class="sep">—</span>')}</div>`;
   const body = [npClient, npSource, npReview, npKbStep][np.step](np, lib);
   return `<div class="view-head"><div><h1>New agent prompt</h1><p>${npTypeT(np.info.type)} agent${np.info.client ? ` for ${esc(np.info.client)}` : ""} · saved in this browser as you go</p></div>
    <div class="row" style="gap:8px"><button class="btn ghost" data-act="np-reset">Start over</button></div></div>
    ${np.step > 0 ? `<div class="small muted" style="margin:-18px 0 16px">Continuing the prompt you started. <a href="#" data-act="np-reset">Start over</a> to begin a new one.</div>` : ""}
    ${steps}<div class="np-body">${body}</div>`;
 }
+const npDefaultName = np => `${np.info.client || "New"} · ${np.info.agentName || "agent"}`; // the server's default
 const npField = (label, k, val, hint = "", ph = "") => `<label class="f">${label}${hint ? ` <span class="hint">${hint}</span>` : ""}<input type="text" data-np="info.${k}" id="np-${k}" value="${esc(val || "")}" placeholder="${esc(ph)}"></label>`;
 const npSeg = (k, opts, val) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button type="button" data-act="np-set" data-k="${k}" data-v="${esc(v)}" aria-pressed="${val === v}">${esc(l)}</button>`).join("")}</div>`;
 // Collections: the bucket says who is called; the persona says how firm the agent is; the levers are the
@@ -156,6 +161,7 @@ function npClient(np, lib) {
    <div><h2>Client</h2><p class="muted">Who the agent works for and what it must achieve. Every rule, from the library, another agent or the AI, is tailored to these details.</p></div>
    <div class="row" style="gap:10px"><span class="small muted">Agent type</span>${npSeg("type", NP_TYPES, i.type)}</div>
    <div class="fgrid">${npField("Client name *", "client", i.client, "(as the agent says it)", "e.g. KreditBee")}${npField("Agent name", "agentName", i.agentName, "", "e.g. Meera")}</div>
+   <label class="f">Prompt name <span class="hint">(optional: how it's listed in the builder)</span><input type="text" data-np="name" id="np-name" value="${esc(np.name)}" placeholder="${esc(npDefaultName(np))}"></label>
    <label class="f">Objective * <span class="hint">(what a successful call achieves; the library is ranked against it)</span><textarea rows="3" data-np="info.objective" id="np-objective" placeholder="${i.type === "sales" ? "e.g. Explain the card's benefits to pre-approved customers and get consent to start the application." : "e.g. Get a promise to pay with a date from customers 1–30 days overdue."}">${esc(i.objective)}</textarea></label>
    <div class="fgrid">${npField("Product", "product", i.product, "", i.type === "sales" ? "e.g. Platinum credit card" : "e.g. Personal loan")}${npField("Legal name", "legal", i.legal, "(optional)")}</div>
    <label class="f">Client policy and compliance notes <span class="hint">(optional: what's allowed and not, tone, fees the agent may mention)</span><textarea rows="2" data-np="info.productDesc" id="np-desc">${esc(i.productDesc)}</textarea></label>
@@ -217,18 +223,25 @@ const NP_AI_T = { keep: ["ok", "AI: fits"], review: ["warn", "AI: check this"], 
 function npRuleBox(np, secId, x, sk) {
   const ed = R.npEdit === x.id, rf = R.npRefine === x.id, dec = x.decision || "accepted";
   if (dec === "rejected") return `<div class="np-rule rejected"><div class="row" style="gap:8px"><span class="chip">${esc(NP_CATS[x.category] || "Other")}</span><span class="small muted" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Rejected · ${esc(x.title || x.text.slice(0, 90))}</span><a href="#" class="small" data-act="np-dec" data-id="${x.id}" data-d="pending">Undo</a></div></div>`;
-  const origin = x.refined ? `<span class="chip acc">refined · saved to library</span>` : x.ref && x.ref.startsWith("B:") ? `<span class="chip">built-in</span>` : x.ref ? `<span class="chip">library${x.agents && x.agents.length ? ` · ${x.agents.length} agent${x.agents.length === 1 ? "" : "s"}` : ""}${x.fit != null ? ` · ${x.fit}% fit` : ""}</span>` : x.from && x.from.agent ? `<span class="chip">from ${esc(x.from.agent)}</span>` : `<span class="chip">written here</span>`;
+  // savedToLib is unset on rules rewritten before saving to the library became opt-in: those were always saved.
+  const origin = x.refined ? `<span class="chip acc">${x.savedToLib !== false ? "rewritten · saved to library" : "rewritten for this agent"}</span>` : x.ref && x.ref.startsWith("B:") ? `<span class="chip">built-in</span>` : x.ref ? `<span class="chip">library${x.agents && x.agents.length ? ` · ${x.agents.length} agent${x.agents.length === 1 ? "" : "s"}` : ""}${x.fit != null ? ` · ${x.fit}% fit` : ""}</span>` : x.from && x.from.agent ? `<span class="chip">from ${esc(x.from.agent)}</span>` : `<span class="chip">written here</span>`;
   const ai = x.ai && NP_AI_T[x.ai];
   return `<div class="np-rule ${ed || rf ? "on" : ""} ${dec === "pending" ? "pending" : ""}">
    <div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip">${esc(NP_CATS[x.category] || "Other")}</span>${ai ? `<span class="chip ${ai[0]}">${ai[1]}</span>` : ""}${dec === "accepted" ? `<span class="chip ok">✓ accepted</span>` : `<span class="chip">to review</span>`}${x.title ? `<span class="small muted">${esc(x.title)}</span>` : ""}</div>
    ${ed ? `<textarea rows="${Math.min(12, Math.max(3, Math.ceil(x.text.length / 90)))}" id="np-ed-${x.id}">${esc(x.text)}</textarea>
      <div class="row" style="gap:6px"><button class="btn sm primary" data-act="np-ed-save" data-sec="${secId}" data-id="${x.id}">Save and accept</button><button class="btn sm ghost" data-act="np-ed-cancel">Cancel</button></div>`
    : `<div class="np-text">${mdInline(x.text).replace(/\n/g, "<br>")}</div>`}
-   ${x.reason ? `<div class="small muted">${x.ref && x.fit != null ? "Why it fits" : x.ai ? "Note" : x.refined ? "Refined" : "Note"}: ${esc(x.reason)}</div>` : ""}
+   ${x.reason ? `<div class="small muted">${x.ref && x.fit != null ? "Why it fits" : x.ai ? "Note" : x.refined ? "Rewritten" : "Note"}: ${esc(x.reason)}</div>` : ""}
    ${x.change ? `<div class="small muted">Tailored: ${esc(x.change)}</div>` : ""}
    ${x.original && R.npOrig === x.id ? `<div class="np-orig small"><b>Before tailoring</b><br>${mdInline(x.original).replace(/\n/g, "<br>")}</div>` : ""}
-   ${rf ? `<div class="stack" style="gap:6px"><input type="text" id="np-rf-note" placeholder="Optional: what to change, e.g. firmer tone, mention the app"><div class="row" style="gap:6px"><button class="btn sm primary ai" data-act="np-refine-go" data-sec="${secId}" data-id="${x.id}">Refine for ${esc(np.info.client || "this agent")}</button><button class="btn sm ghost" data-act="np-refine-x">Cancel</button><span class="small muted">The refined rule replaces this one and is saved to the library as a variant.</span></div></div>` : ""}
-   ${!ed && !rf ? `<div class="np-acts">${dec === "pending" ? `<button class="btn sm primary" data-act="np-dec" data-id="${x.id}" data-d="accepted">Accept</button><button class="btn sm" data-act="np-dec" data-id="${x.id}" data-d="rejected">Reject</button>` : ""}${origin}<span class="np-gap"></span>${x.original ? `<a href="#" data-act="np-orig" data-id="${x.id}">${R.npOrig === x.id ? "Hide original" : "Original"}</a>` : ""}<a href="#" data-act="np-ed" data-id="${x.id}">Modify</a><a href="#" data-act="np-refine" data-id="${x.id}">Refine</a><a href="#" data-act="np-mv" data-sec="${secId}" data-id="${x.id}" data-d="-1" title="Move up">↑</a>${dec === "accepted" ? `<a href="#" data-act="np-dec" data-id="${x.id}" data-d="rejected" class="danger">Reject</a>` : ""}</div>` : ""}
+   ${rf ? `<div class="stack" style="gap:6px"><input type="text" id="np-rf-note" placeholder="Optional: what to change, e.g. firmer tone, mention the app"><div class="row" style="gap:6px"><button class="btn sm primary ai" data-act="np-refine-go" data-sec="${secId}" data-id="${x.id}">Rewrite for ${esc(np.info.client || "this agent")}</button><button class="btn sm ghost" data-act="np-refine-x">Cancel</button><span class="small muted">The rewrite replaces this rule.</span></div>
+     <label class="check small"><input type="checkbox" id="np-rf-save"> Also save it to the library as a variant other agents can use</label></div>` : ""}
+   ${!ed && !rf ? `<div class="np-acts">${dec === "pending" ? `<button class="btn sm primary" data-act="np-dec" data-id="${x.id}" data-d="accepted">Accept</button><button class="btn sm" data-act="np-dec" data-id="${x.id}" data-d="rejected">Reject</button>` : ""}<button class="btn sm ghost" data-act="np-ed" data-id="${x.id}">Edit</button>${origin}<span class="np-gap"></span>
+     <details class="more"><summary class="btn sm ghost" aria-label="More for this rule">⋯</summary><div class="more-pop">
+      <a href="#" data-act="np-refine" data-id="${x.id}">Rewrite with AI…</a>
+      ${x.original ? `<a href="#" data-act="np-orig" data-id="${x.id}">${R.npOrig === x.id ? "Hide the original" : "Show the original"}</a>` : ""}
+      <a href="#" data-act="np-mv" data-sec="${secId}" data-id="${x.id}" data-d="-1">Move up</a>
+      ${dec === "accepted" ? `<a href="#" data-act="np-dec" data-id="${x.id}" data-d="rejected" class="danger">Reject</a>` : ""}</div></details></div>` : ""}
   </div>`;
 }
 const fitChip = e => `<span class="chip ${e.fit >= 70 ? "ok" : e.fit < 60 ? "warn" : ""}" title="${esc(e.why || (e.aiRanked ? "" : "Quick ranking by shared words; Recommend gives the AI's ranking"))}">${e.fit}% fit${e.aiRanked ? "" : "*"}</span>`;
@@ -254,36 +267,41 @@ function npSecAdvice(np, s) {
   if (R0 && R0.note) parts.push(`<div class="small ${R0.weak ? "" : "muted"}" ${R0.weak ? `style="color:var(--warn)"` : ""}>${R0.weak ? "Library is weak here" : "Library"}${R0.best ? ` (best fit ${R0.best}%)` : ""}: ${esc(R0.note)}</div>`);
   if (R0 && R0.suggest && !npRules(np, s.id).some(x => x.sugg)) parts.push(`<div class="np-sugg"><div class="row" style="gap:6px"><span class="chip acc">AI-written for ${esc(np.info.client || "this client")}</span><b class="small">${esc(R0.suggest.title)}</b></div><div class="np-text small">${mdInline(R0.suggest.text).replace(/\n/g, "<br>")}</div><div class="row" style="gap:8px"><button class="btn sm" data-act="np-sugg-add" data-sec="${s.id}">Add as a proposal</button><span class="small muted">Not from the library: check every fact in it.</span></div></div>`);
   if (!live.length && R.npLib !== s.id) {
-    const top = sectionEntries(np.info.type, s.id, np.info, np.rec).slice(0, 3);
-    if (top.length) parts.push(`<div class="np-lib"><b class="small">Best library rules for this section</b>${top.map(e => `<div class="np-entry"><div class="row" style="gap:8px;align-items:flex-start">${fitChip(e)}<a href="#" class="np-et" data-act="np-lib" data-sec="${s.id}">${esc(e.title)}</a><span class="small muted" style="flex:1">${esc((e.why || e.purpose || "").slice(0, 140))}</span><button class="btn sm" data-act="np-add" data-sec="${s.id}" data-ref="${esc(e.ref)}">Add${aiOn() ? " and tailor" : ""}</button></div></div>`).join("")}</div>`);
+    const top = sectionEntries(np.info.type, s.id, np.info, np.rec).slice(0, 1);
+    if (top.length) parts.push(`<div class="np-lib"><b class="small">Best library match for this section</b>${top.map(e => `<div class="np-entry"><div class="row" style="gap:8px;align-items:flex-start">${fitChip(e)}<a href="#" class="np-et" data-act="np-lib" data-sec="${s.id}">${esc(e.title)}</a><span class="small muted" style="flex:1">${esc((e.why || e.purpose || "").slice(0, 140))}</span><button class="btn sm" data-act="np-add" data-sec="${s.id}" data-ref="${esc(e.ref)}">Add${aiOn() ? " and tailor" : ""}</button></div></div>`).join("")}</div>`);
   }
   return parts.join("");
 }
 function npReview(np, lib) {
   const sk = lib.skeleton, checks = npChecks(np, sk), vars = npVars(np), all = npAll(np);
   const filled = sk.sections.filter(s => npLive(np, s.id).length).length;
-  const n = d => all.filter(x => (x.decision || "accepted") === d).length, pend = n("pending"), aiKeep = all.filter(x => x.decision === "pending" && x.ai === "keep").length;
+  // Bulk accept never takes compliance rules: each of those is read and accepted on its own.
+  const n = d => all.filter(x => (x.decision || "accepted") === d).length, pend = n("pending"), aiKeep = all.filter(x => npBulkOk(x) && x.ai === "keep").length;
+  const aiDrop = all.filter(x => x.decision === "pending" && x.ai === "drop").length, pendComp = all.filter(x => x.decision === "pending" && x.category === "compliance").length;
+  // One summary of everything still open, at the top. The checks list below keeps only the checks with their own fix.
+  const emptyReq = sk.sections.filter(s => s.mandatory && !npLive(np, s.id).length), shownChecks = checks.filter(c => c.fix !== "sec" && c.fix !== "pending");
+  const openParts = [pend ? `${pend} rule${pend === 1 ? "" : "s"} to review` : "", emptyReq.length ? `${emptyReq.length} required section${emptyReq.length === 1 ? "" : "s"} empty` : "", shownChecks.length ? `${shownChecks.length} check${shownChecks.length === 1 ? "" : "s"} at the bottom` : ""].filter(Boolean);
   const cats = Object.keys(NP_CATS).map(c => [c, all.filter(x => x.category === c && x.decision !== "rejected").length]).filter(([, k]) => k);
   const empty = !lib.entries.length && !lib.builtins.length;
   return `<div class="stack">
-   <div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><div><h2>Review</h2><p class="muted">${filled} of ${sk.sections.length} sections filled · ${n("accepted")} accepted · ${pend} to review · ${n("rejected")} rejected. Accept, modify or reject every rule: compliance, questions, objection handling, negotiation.</p></div>
+   <div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><div><h2>Review</h2><p class="muted">${filled} of ${sk.sections.length} sections filled · ${n("accepted")} accepted · ${pend} to review · ${n("rejected")} rejected. Accept, edit or reject every rule: compliance, questions, objection handling, negotiation.</p></div>
     <div class="row" style="gap:8px">${empty ? `<button class="btn primary ai" data-act="np-draft" ${aiOn() ? "" : "disabled title='No AI model configured'"} title="Writes a first draft of every section from the client details">Draft the sections with AI</button>`
       : `<button class="btn ai" data-act="np-recommend" ${aiOn() && !R.npCtl ? "" : "disabled"}>${R.npCtl ? esc(R.npCtl.label) : "Recommend from library"}</button>${R.npCtl ? `<button class="btn" data-act="np-stop">Stop</button>` : ""}`}</div></div>
-   ${pend ? `<div class="np-bulk"><span class="small"><b>${pend} rule${pend === 1 ? "" : "s"} to review.</b> ${aiKeep ? `The AI says ${aiKeep} fit${aiKeep === 1 ? "s" : ""} as tailored.` : ""}</span><span class="row" style="gap:8px">${aiKeep ? `<button class="btn sm" data-act="np-dec-all" data-w="keep">Accept the ${aiKeep} that fit</button>` : ""}<button class="btn sm" data-act="np-dec-all" data-w="drop">Reject the ones the AI would drop</button><button class="btn sm" data-act="np-dec-all" data-w="all">Accept all ${pend}</button></span></div>` : ""}
+   ${openParts.length ? `<div class="np-bulk"><span class="small"><b>Open: ${openParts.join(" · ")}.</b> ${aiKeep ? `The AI says ${aiKeep} fit${aiKeep === 1 ? "s" : ""} as tailored.` : ""}${pendComp ? ` Compliance rules (${pendComp}) are accepted one by one.` : ""}</span><span class="row" style="gap:8px">${aiKeep ? `<button class="btn sm" data-act="np-dec-all" data-w="keep">Accept the ${aiKeep} that fit</button>` : ""}${aiDrop ? `<button class="btn sm" data-act="np-dec-all" data-w="drop">Reject the ${aiDrop} the AI would drop</button>` : ""}<button class="btn sm primary" data-act="np-open-go">Go to the first</button></span></div>` : ""}
    ${cats.length > 1 ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="small muted">Show</span><button class="btn sm" data-act="np-cat" data-c="" aria-pressed="${!R.npCat}">All</button>${cats.map(([c, k]) => `<button class="btn sm" data-act="np-cat" data-c="${c}" aria-pressed="${R.npCat === c}">${esc(NP_CATS[c])} · ${k}</button>`).join("")}</div>` : ""}
    ${npNotesBar(np)}
    ${sk.starter ? `<div class="small muted">Standard ${npTypeT(np.info.type).toLowerCase()} structure (the library has none confirmed yet).</div>` : ""}
    ${R.npBestNote ? `<div class="small muted">${esc(R.npBestNote)}</div>` : ""}
    <section class="np-sec"><div class="np-sh"><h3>Greeting</h3><span class="chip">required</span><span class="small muted">${esc(sk.greeting.desc || "")}</span></div>
     <textarea rows="2" data-np="greeting" id="np-greeting" placeholder="e.g. Namaste {{customer_name}}, main ${esc(np.info.agentName || "Meera")} bol rahi hoon ${esc(np.info.client || "KreditBee")} se.">${esc(np.greeting)}</textarea></section>
-   ${sk.sections.map(s => { const rules = npRules(np, s.id); return `<section class="np-sec" id="np-sec-${s.id}"><div class="np-sh"><h3>${esc(s.title)}</h3>${s.mandatory ? `<span class="chip ${npLive(np, s.id).length ? "" : "err"}">required</span>` : ""}<span class="small muted">${esc(s.desc || "")}</span>${rules.some(x => x.decision === "pending") ? `<a href="#" class="small" data-act="np-dec-sec" data-sec="${s.id}">Accept all in this section</a>` : ""}</div>
+   ${sk.sections.map(s => { const rules = npRules(np, s.id); return `<section class="np-sec" id="np-sec-${s.id}"><div class="np-sh"><h3>${esc(s.title)}</h3>${s.mandatory ? `<span class="chip ${npLive(np, s.id).length ? "" : "err"}">required</span>` : ""}<span class="small muted">${esc(s.desc || "")}</span>${(k => k > 1 ? `<a href="#" class="small" data-act="np-dec-sec" data-sec="${s.id}">Accept ${k} in this section${rules.some(x => x.decision === "pending" && !npBulkOk(x)) ? " (not compliance)" : ""}</a>` : "")(rules.filter(npBulkOk).length)}</div>
      ${rules.map(x => npRuleRow(np, s.id, x, sk)).join("")}
      ${npSecAdvice(np, s)}
      ${R.npLib === s.id ? npBrowser(np, s) : ""}
      ${R.npNew === s.id ? `<div class="np-rule on"><textarea rows="3" id="np-new-text" placeholder="Write the rule"></textarea><div class="row" style="gap:6px"><button class="btn sm primary" data-act="np-new-save" data-sec="${s.id}">Add rule</button><button class="btn sm ghost" data-act="np-new-x">Cancel</button></div></div>` : ""}
      <div class="row" style="gap:12px"><a href="#" class="small" data-act="np-lib" data-sec="${s.id}">+ From library (${sectionEntries(np.info.type, s.id, np.info).length})</a><a href="#" class="small" data-act="np-new" data-sec="${s.id}">+ Write a rule</a>${s.kb ? `<a href="#" class="small" data-act="np-step" data-i="3">+ Knowledge base and documents</a>` : ""}</div></section>`; }).join("")}
    <section class="np-sec"><div class="np-sh"><h3>Checks</h3></div>
-    ${checks.length ? checks.map(c => npCheckRow(np, c)).join("") : `<div class="vitem ok"><span class="ic">✓</span><div class="vt"><b>No open issues</b></div></div>`}
+    ${shownChecks.length ? shownChecks.map(c => npCheckRow(np, c)).join("") : `<div class="vitem ok"><span class="ic">✓</span><div class="vt"><b>No other issues</b></div></div>`}
     ${vars.length ? `<div class="small muted">Call variables used: ${vars.map(v => `<code>{{${esc(v)}}}</code>`).join(" ")}</div>` : ""}
     <div class="row" style="gap:8px"><button class="btn sm ai" data-act="np-review" ${aiOn() ? "" : "disabled"}>AI review</button><span class="small muted">Reads the whole prompt for contradictions and gaps, and proposes fixes.</span></div>
     ${R.npReview ? npReviewList(np, sk) : ""}</section>
@@ -346,7 +364,7 @@ function npKbStep(np, lib) {
     ${k.lookup ? `<div class="np-rule"><div class="np-text small">${mdInline(npLookupText(np)).replace(/\n/g, "<br>")}</div></div>` : ""}
     <label class="check"><input type="checkbox" data-act-check="np-kb-inline" ${k.inline ? "checked" : ""} ${k.facts.length ? "" : "disabled"}> Also keep the short key facts in the prompt (at most 12), for answers needed on almost every call.</label></section>
    <div class="step-foot"><button class="btn ghost" data-act="np-step" data-i="2">← Back</button>
-    <div class="row" style="gap:8px"><input type="text" data-np="name" id="np-name" placeholder="Name, e.g. ${esc(np.info.client || "KreditBee")} · ${esc(npTypeT(np.info.type))}" value="${esc(np.name)}" style="width:260px"><button class="btn primary" data-act="np-save">Save as draft</button></div></div>
+    <div class="row" style="gap:10px"><span class="small muted">Saves as <b>${esc(np.name || npDefaultName(np))}</b> · <a href="#" data-act="np-step" data-i="0">rename</a></span><button class="btn primary" data-act="np-save">Save as draft</button></div></div>
    <div class="small muted" style="text-align:right">Open issues and unreviewed rules don't stop you saving: they're kept with the draft and shown on its page.</div>
   </div>`;
 }
@@ -494,11 +512,11 @@ async function npRecommend(np, replace) {
   np.rec = r.sections; let n = 0;
   Object.entries(r.rules || {}).forEach(([sec, list]) => list.forEach(x => { if (npAdd(np, sec, { text: x.text, title: x.title, ref: x.ref, agents: x.agents, reason: x.reason, change: x.change, original: x.original, ai: x.decision, category: x.category, fit: x.fit })) n++; }));
   const weak = Object.values(r.sections).filter(s => s.weak).length;
-  R.npBestNote = r.via === "local" ? "No AI model is configured: the library is ranked by shared words only. Add rules from each section." : `${n} rule${n === 1 ? "" : "s"} recommended and tailored to ${np.info.client || "this client"}${weak ? `. The library is weak in ${weak} section${weak === 1 ? "" : "s"}: see the AI-written suggestions there` : ""}. Accept, modify or reject each one.`;
+  R.npBestNote = r.via === "local" ? "No AI model is configured: the library is ranked by shared words only. Add rules from each section." : `${n} rule${n === 1 ? "" : "s"} recommended and tailored to ${np.info.client || "this client"}${weak ? `. The library is weak in ${weak} section${weak === 1 ? "" : "s"}: see the AI-written suggestions there` : ""}. Accept, edit or reject each one.`;
   return true;
 }
 Object.assign(ACT, {
-  "np-step": el => { const np = npState(), i = +el.dataset.i; if (i > 0 && !(np.info.client.trim() && np.info.objective.trim())) return toast("Add the client name and the objective first."); np.step = i; R.npLib = null; R.kbTarget = i === 3 ? { np: true } : null; commit(); window.scrollTo(0, 0); },
+  "np-step": el => { const np = npState(), i = +el.dataset.i; if (i > 0 && !(np.info.client.trim() && np.info.objective.trim())) return toast("Add the client name and the objective first."); if (i > 1 && !npSourced(np)) return toast("Choose a source in step 2 first."); np.step = i; R.npLib = null; R.kbTarget = i === 3 ? { np: true } : null; commit(); window.scrollTo(0, 0); },
   "np-reset": () => { if (!confirm("Start a new prompt from scratch? This clears the one in progress.")) return; L.np = null; R.npReview = null; R.npBestNote = null; R.npCat = null; R.kbImp = null; commit(); },
   "np-set": el => { const np = npState(), k = el.dataset.k, v = el.dataset.v;
     if (k === "type") { // load that type's structure first, and drop details that only belong to the other type
@@ -523,17 +541,27 @@ Object.assign(ACT, {
       Object.entries(r.sections).forEach(([sec, list]) => list.forEach(x => npAdd(np, sec, { text: x.text, title: x.title || "", from: x.from, ai: r.tailored === "ai" ? x.decision : null, reason: x.reason, original: x.original, category: x.category })));
       np.greeting = r.greeting || np.greeting; np.sourceAgent = r.agent; np.knownVars = r.variables || [];
       const drop = npAll(np).filter(x => x.ai === "drop").length;
-      R.npBestNote = `${r.agent.name}'s ${npAll(np).length} rules are in place${r.sarvamVersion ? ` (Sarvam v${r.sarvamVersion})` : ""}${r.tailored === "ai" ? `, rewritten for ${np.info.client}` : r.tailored === "off" ? ", copied as they are" : r.sameClient ? "" : `, with other clients' names replaced${r.tailorError ? ` (tailoring failed: ${r.tailorError})` : ""}`}.${drop ? ` The AI suggests dropping ${drop} that don't fit.` : ""} Accept, modify or reject each one.`;
+      R.npBestNote = `${r.agent.name}'s ${npAll(np).length} rules are in place${r.sarvamVersion ? ` (Sarvam v${r.sarvamVersion})` : ""}${r.tailored === "ai" ? `, rewritten for ${np.info.client}` : r.tailored === "off" ? ", copied as they are" : r.sameClient ? "" : `, with other clients' names replaced${r.tailorError ? ` (tailoring failed: ${r.tailorError})` : ""}`}.${drop ? ` The AI suggests dropping ${drop} that don't fit.` : ""} Accept, edit or reject each one.`;
     } else if (np.source.kind === "library") {
       if (!(await npRecommend(np, true))) return;
       np.sourceAgent = null;
     } else { np.secs = Object.fromEntries(sk.sections.map(s => [s.id, []])); np.rec = null; np.sourceAgent = null; R.npBestNote = "Clean slate: each section shows the best library rules for your objective. Add them, write your own, or click Recommend from library."; }
-    np.step = 2; R.npReview = null; R.npCat = null; commit(); window.scrollTo(0, 0);
+    np.sourced = true; np.step = 2; R.npReview = null; R.npCat = null; commit(); window.scrollTo(0, 0);
   }),
   "np-recommend": el => run(el, async () => { const np = npState(); if (await npRecommend(np, false)) commit(); }),
   "np-dec": el => { const f = npFind(npState(), el.dataset.id); if (f) f.x.decision = el.dataset.d; commit(); },
-  "np-dec-all": el => { const w = el.dataset.w; let n = 0; npAll(npState()).forEach(x => { if (x.decision !== "pending") return; if (w === "all" || (w === "keep" && x.ai === "keep")) { x.decision = "accepted"; n++; } else if (w === "drop" && x.ai === "drop") { x.decision = "rejected"; n++; } }); commit(); toast(`${n} rule${n === 1 ? "" : "s"} ${w === "drop" ? "rejected" : "accepted"}.`); },
-  "np-dec-sec": el => { npRules(npState(), el.dataset.sec).forEach(x => { if (x.decision === "pending") x.decision = "accepted"; }); commit(); },
+  "np-dec-all": el => { const w = el.dataset.w; let n = 0; npAll(npState()).forEach(x => { if (x.decision !== "pending") return; if (w === "keep" && x.ai === "keep" && npBulkOk(x)) { x.decision = "accepted"; n++; } else if (w === "drop" && x.ai === "drop") { x.decision = "rejected"; n++; } }); commit(); toast(`${n} rule${n === 1 ? "" : "s"} ${w === "drop" ? "rejected" : "accepted"}.`); },
+  "np-dec-sec": el => { npRules(npState(), el.dataset.sec).forEach(x => { if (npBulkOk(x)) x.decision = "accepted"; }); commit(); },
+  // The first open item in page order: a rule to review, or an empty required section.
+  "np-open-go": () => {
+    const np = npState(), sk = libOf(np.info.type).skeleton; R.npCat = null; render();
+    for (const s of sk.sections) {
+      const x = npRules(np, s.id).find(y => y.decision === "pending");
+      const el = x ? document.querySelector(`[data-act="np-dec"][data-id="${x.id}"]`) : s.mandatory && !npLive(np, s.id).length ? document.getElementById(`np-sec-${s.id}`) : null;
+      if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); (el.closest(".np-rule") || el).classList.add("cv-flash"); setTimeout(() => (el.closest(".np-rule") || el).classList.remove("cv-flash"), 1600); return; }
+    }
+    const c = document.querySelector(".np-sec .vitem"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" });
+  },
   "np-cat": el => { R.npCat = el.dataset.c || null; render(); },
   "np-orig": el => { R.npOrig = R.npOrig === el.dataset.id ? null : el.dataset.id; render(); },
   "np-pending-go": () => { const x = npAll(npState()).find(y => y.decision === "pending"); if (!x) return; R.npCat = null; render(); const b = document.querySelector(`[data-act="np-dec"][data-id="${x.id}"]`); if (b) b.scrollIntoView({ behavior: "smooth", block: "center" }); },
@@ -547,7 +575,7 @@ Object.assign(ACT, {
     let n = 0, q = 0; r.rules.forEach(x => { const sec = ids.has(x.section) ? x.section : libOf(type).skeleton.sections[0].id; if (only && sec !== only) return;
       const c = npTakeAsks(x.text, x.asks); if (npAdd(np, sec, { text: c.text, title: x.title, from: { agent: "AI draft" }, notes: c.notes })) { n++; q += c.notes.length; } });
     if (!only && !np.greeting.trim() && r.greeting) np.greeting = npTakeAsks(r.greeting).text;
-    R.npBestNote = `The AI drafted ${n} rule${n === 1 ? "" : "s"}${q ? `, with ${q} question${q === 1 ? "" : "s"} for you beside them` : ""}. Accept, modify or reject each one.`;
+    R.npBestNote = `The AI drafted ${n} rule${n === 1 ? "" : "s"}${q ? `, with ${q} question${q === 1 ? "" : "s"} for you beside them` : ""}. Accept, edit or reject each one.`;
     commit();
   }, "Drafting (about a minute)…"),
   "np-draft-sec": el => ACT["np-draft"](el),
@@ -626,11 +654,12 @@ Object.assign(ACT, {
   "np-refine-go": el => run(el, async () => {
     const np = npState(), f = npFind(np, el.dataset.id); if (!f) return;
     const sec = libOf(np.info.type).skeleton.sections.find(s => s.id === f.sec) || {};
-    const r = await api("POST", `/library/${np.info.type}/refine`, { ref: f.x.ref || null, text: f.x.text, title: f.x.title || sec.title, section: f.sec, info: npInfo(np), note: ($("#np-rf-note") || {}).value || "" });
-    Object.assign(f.x, { text: r.text, ref: r.ref, refined: true, reason: r.changes, agents: [], decision: "accepted" });
-    R.npRefine = null; commit(); loadLibType(np.info.type, true).catch(() => { });
-    toast(`Refined, and saved to the library as ${r.moduleId}.`);
-  }, "Refining…"),
+    const save = !!($("#np-rf-save") || {}).checked;
+    const r = await api("POST", `/library/${np.info.type}/refine`, { ref: f.x.ref || null, text: f.x.text, title: f.x.title || sec.title, section: f.sec, info: npInfo(np), note: ($("#np-rf-note") || {}).value || "", save });
+    Object.assign(f.x, { text: r.text, ref: r.ref, refined: true, savedToLib: !!r.saved, reason: r.changes, decision: "accepted" }, r.saved ? { agents: [] } : {});
+    R.npRefine = null; commit();
+    if (r.saved) { loadLibType(np.info.type, true).catch(() => { }); toast(`Rewritten, and saved to the library as ${r.moduleId}.`); } else toast("Rewritten for this agent. The library is unchanged.");
+  }, "Rewriting…"),
   "np-review": el => run(el, async () => {
     const np = npState(), sk = libOf(np.info.type).skeleton;
     const blocks = [{ id: "GREETING", sec: "greeting", locked: false, text: np.greeting }, ...sk.sections.flatMap(s => npLive(np, s.id).map(x => ({ id: x.id, sec: s.id, locked: false, text: x.text })))];
@@ -734,7 +763,7 @@ document.addEventListener("input", e => {
   if (el.dataset.np) { const np = npState(), [a, b] = el.dataset.np.split("."); if (b) np[a][b] = el.value; else np[a] = el.value; saveLocal(); if (el.tagName === "SELECT") render();
     // Next unlocks as soon as the client name and objective are typed, without redrawing the form.
     if (el.dataset.np === "info.client" || el.dataset.np === "info.objective") { const ok = !!(np.info.client.trim() && np.info.objective.trim()) && !!libOf(np.info.type);
-      $$('button[data-act="np-step"]').forEach(x => { if (+x.dataset.i > 0) x.disabled = !ok; }); const h = $(".step-foot .small.muted"); if (h) h.textContent = ok ? "" : "Add the client name and the objective to continue."; }
+      $$('button[data-act="np-step"]').forEach(x => { if (+x.dataset.i > 0) x.disabled = !ok || (+x.dataset.i > 1 && !npSourced(np)); }); const h = $(".step-foot .small.muted"); if (h) h.textContent = ok ? "" : "Add the client name and the objective to continue."; }
     return; }
   if (el.dataset.libF === "q") { (R.libF || (R.libF = {})).q = el.value; render(); const q = $("#lib-fq"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } return; }
   if (el.dataset.npQ != null) { R.npQ = el.value; render(); const q = $("#np-q"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } return; }

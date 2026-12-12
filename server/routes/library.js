@@ -478,8 +478,8 @@ r.post('/library/:type/refine', h(async (req, res) => {
   const { ref, text, title, section, info, note } = req.body || {};
   if (!String(text || '').trim()) throw fail(400, 'Nothing to refine.');
   const out = await lt.refineRule({ text, title, section, info, note });
-  // An answer to a drafting question, on a rule that didn't come from the library: rewrite the rule only.
-  if ((req.body || {}).save === false && !(ref && String(ref).startsWith('M:'))) return res.json({ text: out.text, changes: out.changes, ref: null, saved: false, provider: out.provider });
+  // save: false rewrites the rule for this agent only. The library is untouched and the rule keeps its library ref.
+  if ((req.body || {}).save === false) return res.json({ text: out.text, changes: out.changes, ref: ref || null, saved: false, provider: out.provider });
   const parent = ref && String(ref).startsWith('M:') ? await db.get('modules', String(ref).slice(2)) : null;
   const base = parent ? parent.moduleId : `${type === 'sales' ? 'S' : 'C'}-${lt.slug(section || 'rule').toUpperCase()}-${lt.slug(title || 'rule').toUpperCase()}`.slice(0, 48);
   let mid = `${base}~${lt.slug((info && info.client) || 'variant').toUpperCase()}`.slice(0, 70);
@@ -491,7 +491,7 @@ r.post('/library/:type/refine', h(async (req, res) => {
     refinedFor: { client: (info && info.client) || '', objective: (info && info.objective) || '' }, owner: req.user.email,
     history: [{ at: now(), by: req.user.email, action: 'refined', note: note ? String(note).slice(0, 300) : out.changes }] });
   await audit(req.user, 'library.refine', { type, from: ref || null, module: mid });
-  res.json({ text: out.text, changes: out.changes, ref: `M:${doc.id}`, moduleId: mid, provider: out.provider });
+  res.json({ text: out.text, changes: out.changes, ref: `M:${doc.id}`, moduleId: mid, saved: true, provider: out.provider });
 }));
 
 // All the engineer's answers to drafting questions, applied in one AI call. Nothing is saved to the library.

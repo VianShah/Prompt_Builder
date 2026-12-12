@@ -906,7 +906,7 @@ function promptTab(cur) {
 function finalizePanel(cur) {
   const F = R.fin, latest = latestOf(cur), n = F.kb.facts.length + F.kb.faqs.length;
   return `<div class="stack">
-   <div class="nextstep"><span style="flex:1;min-width:200px"><b>Finalize v${esc(latest.v)}.</b> Add the knowledge base, then recompile the whole prompt. The result opens in the editor for you to check. Nothing is saved until you save it.</span><button class="btn sm" data-act="fin-cancel">Back</button></div>
+   <div class="nextstep"><span style="flex:1;min-width:200px"><b>Add knowledge base and tidy up v${esc(latest.v)}.</b> Add the knowledge base, then recompile the whole prompt. The result opens in the editor for you to check. Nothing is saved until you save it.</span><button class="btn sm" data-act="fin-cancel">Back</button></div>
    <section class="stack"><div><h3>1 · Knowledge base</h3><p class="small muted">In Sarvam, attach the knowledge base in the agent's Settings. That gives the agent its knowledge base query tool. Add the same material here: the facts and FAQs are folded into the prompt, and the prompt gets a lookup section that tells the agent when and how to query the tool.</p></div>
     ${n ? `<div class="small"><b>${n} item${n === 1 ? "" : "s"} ready</b> · ${F.kb.facts.length} fact${F.kb.facts.length === 1 ? "" : "s"}, ${F.kb.faqs.length} FAQ${F.kb.faqs.length === 1 ? "" : "s"} · <a href="#" class="small" data-act="fin-kb-clear">Clear</a></div>` : `<div class="small muted">Nothing added yet. You can recompile without it, and the lookup section is still written.</div>`}
     ${kbImportPanel()}
