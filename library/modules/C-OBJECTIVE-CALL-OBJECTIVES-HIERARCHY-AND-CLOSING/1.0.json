@@ -48,8 +48,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    },
+    {
+      "at": "2026-12-12T05:07:01.140Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:04:31.827Z",
-  "createdAt": "2026-12-12T05:04:31.827Z"
+  "updatedAt": "2026-12-12T05:07:01.140Z",
+  "createdAt": "2026-12-12T05:04:31.827Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "SECTION: objective\nRULE TITLE: Call objectives hierarchy and closing\nRULE (Bucket 3 · 61–90 DPD):\nPayment today is the priority. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Rank the call goals from payment today, to a time-bound promise, to a callback, and say every call ends with one outcome and a closing. A promise is only worth something if the borrower means it, so you never squeeze out a yes.",
+    "b91": "SECTION: objective\nRULE TITLE: Call objectives hierarchy and closing\nRULE (Bucket 4 · 91–120 DPD):\nPayment today is non-negotiable. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Rank the call goals from payment today, to a time-bound promise, to a callback, and say every call ends with one outcome and a closing. A promise is only worth something if the borrower means it, so you never squeeze out a yes.",
+    "b121": "SECTION: objective\nRULE TITLE: Call objectives hierarchy and closing\nRULE (Bucket 5 · 121–180 DPD):\nPay today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Rank the call goals from payment today, to a time-bound promise, to a callback, and say every call ends with one outcome and a closing. A promise is only worth something if the borrower means it, so you never squeeze out a yes.",
+    "npa": "SECTION: objective\nRULE TITLE: Call objectives hierarchy and closing\nRULE (NPA · 180+ DPD):\nPay today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Rank the call goals from payment today, to a time-bound promise, to a callback, and say every call ends with one outcome and a closing. A promise is only worth something if the borrower means it, so you never squeeze out a yes."
+  }
 }
