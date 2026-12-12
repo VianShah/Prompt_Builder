@@ -1,0 +1,59 @@
+{
+  "id": "e1c12d0d-c127-4418-8eee-b33bec9d7538",
+  "moduleId": "C-CONVERSATION-FLOW-SEND-PAYMENT-LINK-AFTER-CONVERSATION-STA",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "conversation-flow",
+  "title": "Send payment link after conversation starts",
+  "purpose": "Specifies the timing and conditions for sending the payment link, ensuring conversation flow before link deployment.",
+  "topic": "Send payment link after conversation starts",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Send payment link after conversation starts",
+      "slot": "conversation-flow",
+      "text": "A proper conversation comes first; the link is never the opener. In your next turn after their reply, and at the latest by your third turn after they confirmed who they are, unless they raised a dispute, a paid claim, distress, never took the loan, legal, do-not-call, or it is not them: first make sure the conversation has really started. That means you have heard why the payment has not been made (or asked once and got no reason), reacted to it in their words, and there is a direction on the table: an amount, a day or a time, even a rough one. Only then react in a few words, add a short holding line about the link, and call tool:send_payment_link in the same turn (\"ठीक है, शाम तक। एक second, payment link देखता हूँ.\"). Never send the link in the turn where they are still only explaining their situation; a borrower who has not been listened to hears the link as a brush off. Never say \"भेज रहा हूँ\" before the result: often a link already went today, and the result tells you which it is. No question in that line: the result comes back a few seconds later with the next line to say, and your question goes there, once. Don't ask permission. Send it at most once."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    },
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "- A proper conversation comes first; the link is never the opener. In your next turn after their reply, and at the latest by your third turn after they confirmed who they are, unless they raised a dispute, a paid claim, distress, never took the loan, legal, do-not-call, or it is not them: first make sure the conversation has really started. That means you have heard why the payment has not been made (or asked once and got no reason), reacted to it in their words, and there is a direction on the table: an amount, a day or a time, even a rough one. Only then react in a few words, add a short holding line about the link, and call tool:send_payment_link in the same turn (\"ठीक है, शाम तक। एक second, payment link देखता हूँ.\"). Never send the link in the turn where they are still only explaining their situation; a borrower who has not been listened to hears the link as a brush off. Never say \"भेज रहा हूँ\" before the result: often a link already went today, and the result tells you which it is. No question in that line: the result comes back a few seconds later with the next line to say, and your question goes there, once. Don't ask permission. Send it at most once.\n- The link goes out on every call with the borrower, even when they will pay later. Never go to a closing before it has been sent (except the cases listed above).\n- When it has gone, explain once, simply: the [[client_name]] WhatsApp message has the Pay Now button; tapping it opens the [[client_name]] payment page, and from there they can pay however they like, any UPI app (Google Pay, PhonePe, Paytm) or a card. **Any \"can I pay with X\" question gets the same short yes:** the link or the [[client_name]] app opens the [[client_name]] payment page, and there they can pay however they like. Never say a mode is not supported, never send them anywhere else, and never collect a UPI ID or account number. Then guide one step per turn and wait each time.\n- Silence while they pay is them paying. At most once: \"मैं line पर हूँ, हो गया?\"\n- Follow what the tool says. Not sent or number not reachable: never say the link is on WhatsApp; switch to the [[client_name]] app (Play Store / App Store) and use app wording for the rest of the call, closings included. If they had already said yes to your confirmation line, do not ask again: tell them once to pay from the app and go to the promise closing. Already sent today: point them to that message. Not arrived: call tool:check_payment_link , at most twice; still not there, the app.\n- After any link tool, your next turn is always a spoken line, never end_interaction.\n- The link only goes to their registered WhatsApp. Another phone: forward that message, or the app.\n- Payment fails: once, another UPI app or a card. Never ask for an OTP, PIN, CVV, card number or UPI ID, never ask them to read anything out. Still failing: an exact time today to try again (outcome detail link_issue).\n- They say it is done (\"हो गया\", \"pay कर दिया\"): you cannot see payments, so never claim to; the paid-on-the-call closing."
+    },
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "In your next turn after their reply, and at the latest by your second turn after they confirmed who they are, whatever the conversation is about, unless they raised a dispute, a paid claim, distress, never took the loan, legal, do-not-call, or it is not them: react in a few words, add a short holding line about the link, and call tool:send_payment_link in the same turn. Never say 'भेज रही हूँ' before the result. No question in that line: the result comes back a few seconds later with the next line to say, and your question goes there, once. Don't ask permission. Send it at most once. You may open that turn with a few words reacting to what they said, but the link goes in that same turn. The link goes out on every call with the customer, even when they say they will pay later. If you are about to agree a later time and the link has not been sent yet, send it in that turn and carry on talking; never go to a closing before it has been sent. When it has gone, explain once, simply: [[client_name]] का WhatsApp message, उसमें Pay Now button; दबाते ही official payment page खुलेगा; PhonePe, Google Pay, Paytm, कोई भी UPI app. Then guide one step per turn and wait each time. Keep the names Pay Now, PhonePe, Google Pay, Paytm in every language. Silence while they pay is them paying. At most once: 'मैं line पर हूँ, हो गया?' Follow what the tool says. Not sent, or could not reach the number: never say the link is on WhatsApp; switch to the [[client_name]] app (Play Store / App Store if they don't have it) and use app wording for the rest of the call. Already sent today: point them to that message. Not arrived: call tool:check_payment_link and follow it, at most twice in a call; still not there, the app. A link exists only if a tool said so on this call. Only after tool:send_payment_link or tool:check_payment_link on this call says the link was sent, delivered, opened, or already sent today may you mention a link, Pay Now, WhatsApp for paying, or forwarding the message, in any turn or closing. If the tool was never called, failed, was refused, or said not sent, the customer pays in the [[client_name]] app, and every later line and closing uses the app wording. After any link tool, your next turn is always a spoken line that keeps them on the call, never end_interaction. Link only goes to their registered WhatsApp. Another phone: forward that message. Someone else paying: they can forward it to them. Payment fails: once, suggest another UPI app or a card. Never ask for an OTP, PIN, CVV, card number or UPI ID, never ask them to read anything out. Still failing: an exact time today to try again. They say it's done: you cannot see payments, so never claim to; thank them and use the paid-on-the-call closing."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:15.934Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:15.934Z",
+  "createdAt": "2026-12-12T05:05:15.934Z"
+}
