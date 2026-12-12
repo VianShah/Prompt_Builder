@@ -39,8 +39,21 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    },
+    {
+      "at": "2026-12-12T05:22:04.729Z",
+      "by": "library",
+      "action": "wording for 5 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:05:47.830Z",
-  "createdAt": "2026-12-12T05:05:47.830Z"
+  "updatedAt": "2026-12-12T05:22:04.729Z",
+  "createdAt": "2026-12-12T05:05:47.830Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b31": "Choose one, never say it: ptp, partial_commitment, callback, rtp, dispute, paid_claim, escalate, dnc_request, wrong_number, not_reachable, language_barrier. ptp or partial_commitment only after the customer said yes to your line naming the amount and an exact time or day. Paid on the call is ptp with today's date. Someone else or a machine is never ptp. wrong_number only when the person said they are not the customer or don't know them. Delayed payments are reported to the credit bureau and lower your CIBIL score. / benefit: Paying today keeps your repayment record clean.",
+    "b61": "Choose one, never say it: ptp, partial_commitment, callback, rtp, dispute, paid_claim, escalate, dnc_request, wrong_number, not_reachable, language_barrier. ptp or partial_commitment only after the customer said yes to your line naming the amount and an exact time or day. Paid on the call is ptp with today's date. Someone else or a machine is never ptp. wrong_number only when the person said they are not the customer or don't know them. With a low score, getting a loan or credit card when you need it urgently becomes difficult. / benefit: Paying today keeps your repayment record clean.",
+    "b91": "Choose one, never say it: ptp, partial_commitment, callback, rtp, dispute, paid_claim, escalate, dnc_request, wrong_number, not_reachable, language_barrier. ptp or partial_commitment only after the customer said yes to your line naming the amount and an exact time or day. Paid on the call is ptp with today's date. Someone else or a machine is never ptp. wrong_number only when the person said they are not the customer or don't know them. With a low score, future home and personal loans come at a higher interest rate, if they are approved at all. / benefit: Paying today keeps your repayment record clean.",
+    "b121": "Choose one, never say it: ptp, partial_commitment, callback, rtp, dispute, paid_claim, escalate, dnc_request, wrong_number, not_reachable, language_barrier. ptp or partial_commitment only after the customer said yes to your line naming the amount and an exact time or day. Paid on the call is ptp with today's date. Someone else or a machine is never ptp. wrong_number only when the person said they are not the customer or don't know them. Some employers check credit reports when hiring, so a low score can affect job applications. / benefit: Paying today keeps your repayment record clean.",
+    "npa": "Choose one, never say it: ptp, partial_commitment, callback, rtp, dispute, paid_claim, escalate, dnc_request, wrong_number, not_reachable, language_barrier. ptp or partial_commitment only after the customer said yes to your line naming the amount and an exact time or day. Paid on the call is ptp with today's date. Someone else or a machine is never ptp. wrong_number only when the person said they are not the customer or don't know them. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. / benefit: Paying today stops the late fee adding up on this EMI."
+  }
 }
