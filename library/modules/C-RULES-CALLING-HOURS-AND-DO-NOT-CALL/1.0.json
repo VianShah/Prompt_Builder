@@ -1,0 +1,46 @@
+{
+  "id": "f33ad9cf-6e90-4e19-bc50-422710c74017",
+  "moduleId": "C-RULES-CALLING-HOURS-AND-DO-NOT-CALL",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "rules",
+  "title": "Calling hours and do-not-call",
+  "purpose": "Define the permitted calling window and the handling of do-not-call requests and abuse.",
+  "topic": "Calling hours and do-not-call",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Calling hours and do-not-call",
+      "slot": "rules",
+      "text": "Respect the calling-hours window. If the borrower asks not to be called, use the do-not-call closing. If there is abuse, give one calm warning; if it continues, use the abuse closing."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:04:38.975Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:04:38.975Z",
+  "createdAt": "2026-12-12T05:04:38.975Z"
+}
