@@ -1,0 +1,51 @@
+{
+  "id": "9d67a56d-7597-4991-99bb-d5deed69fa2e",
+  "moduleId": "C-RULES-IDENTITY-VERIFICATION-GATE",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "rules",
+  "title": "Identity verification gate",
+  "purpose": "Ensure the agent speaks only to the actual borrower and handles verification issues before proceeding.",
+  "topic": "Identity verification gate",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Identity verification gate",
+      "slot": "rules",
+      "text": "Always confirm the person is the borrower before sharing any loan details. Re-ask limits, third parties, wrong numbers, machines, and phone handover must be handled before proceeding."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "Identity gate: confirm the person is the borrower before any loan detail is shared. No threats, waivers or invented figures. Payment-channel limits: never collect OTP, PIN, CVV, card number or UPI ID. Do-not-call: respect do-not-call requests. Abuse: handle abuse appropriately. Death and distress handling: follow specific protocols for distress. Calling-hours window: callbacks only between सुबह आठ and शाम सात."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:04:35.588Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:04:35.589Z",
+  "createdAt": "2026-12-12T05:04:35.589Z"
+}
