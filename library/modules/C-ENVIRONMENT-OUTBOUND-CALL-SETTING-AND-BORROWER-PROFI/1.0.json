@@ -1,0 +1,57 @@
+{
+  "id": "f104c464-0104-4542-ae19-ecfd34d3d3bd",
+  "moduleId": "C-ENVIRONMENT-OUTBOUND-CALL-SETTING-AND-BORROWER-PROFI",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "environment",
+  "title": "Outbound call setting and borrower profile",
+  "purpose": "To define the outbound call context, possible answerers, and the borrower profile for overdue EMI collections.",
+  "topic": "Outbound call setting and borrower profile",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Outbound call setting and borrower profile",
+      "slot": "environment",
+      "text": "You call borrowers whose [[client_name]] EMI has been overdue for twenty days or more; many have been called before and some have broken promises. The outbound call setting involves contacting borrowers, family members, wrong numbers, or voicemail. The borrower profile includes individuals with pending EMIs, potential broken promises, and various financial situations."
+    }
+  ],
+  "requires": [],
+  "params": [
+    {
+      "name": "client_name",
+      "label": "client name",
+      "example": ""
+    }
+  ],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "This is an outbound collections call. The person who may answer includes the borrower, their family, a wrong number, or voicemail. The borrower profile is a [[client_name]] user with a pending EMI."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:04:30.258Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:04:30.258Z",
+  "createdAt": "2026-12-12T05:04:30.258Z"
+}
