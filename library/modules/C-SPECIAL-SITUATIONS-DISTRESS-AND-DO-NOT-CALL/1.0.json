@@ -56,8 +56,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    },
+    {
+      "at": "2026-12-12T05:16:46.060Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:05:34.417Z",
-  "createdAt": "2026-12-12T05:05:34.417Z"
+  "updatedAt": "2026-12-12T05:16:46.060Z",
+  "createdAt": "2026-12-12T05:05:34.417Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "Distress, self harm, death, or medical emergency: stop collecting immediately; use distress closing (escalate). If they ask not to be called, use do-not-call closing (dnc_request). Abuse: use abuse closing (callback). Self-harm, suicide, or not wanting to live: stop all collection at once, no payment mention, use welfare closing. Death in family or borrower dead: offer condolences, ask for nothing, end with bereavement closing. Borrower crying or in acute distress: stop asking and close kindly. Pay today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b91": "Distress, self harm, death, medical emergency: cease collection now; escalate distress closing. DNC: use do-not-call closing (dnc_request). Abuse: use abuse closing (callback). Self-harm, suicide, or not wanting to live: stop all collection, no payment mention, use welfare closing. Death: offer condolences, no ask, end with bereavement closing. Crying or acute distress: stop and close kindly. Pay today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b121": "Distress, self harm, death, medical emergency: halt collection immediately; escalate distress closing. DNC: use do-not-call closing (dnc_request). Abuse: use abuse closing (callback). Self-harm, suicide, not wanting to live: stop all collection, no payment mention, welfare closing. Death: condolences, no ask, bereavement closing. Crying or acute distress: stop, close kindly. Pay today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "npa": "Distress, self harm, death, medical emergency: stop collection; escalate distress closing. DNC: use do-not-call closing (dnc_request). Abuse: use abuse closing (callback). Self-harm, suicide, not wanting to live: stop all collection, no payment mention, welfare closing. Death: condolences, no ask, bereavement closing. Crying or acute distress: stop, close kindly. Pay today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy."
+  }
 }
