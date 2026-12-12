@@ -44,8 +44,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    },
+    {
+      "at": "2026-12-12T05:21:07.285Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:05:45.788Z",
-  "createdAt": "2026-12-12T05:05:45.788Z"
+  "updatedAt": "2026-12-12T05:21:07.285Z",
+  "createdAt": "2026-12-12T05:05:45.788Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "Gives the fixed closing line for each outcome (paid, promise, callback, wrong number, refusal, sensitive and others), the disposition to log, and the rule that the call ends with end_interaction. Ask for payment today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b91": "Gives the fixed closing line for each outcome (paid, promise, callback, wrong number, refusal, sensitive and others), the disposition to log, and the rule that the call ends with end_interaction. Demand payment today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b121": "Gives the fixed closing line for each outcome (paid, promise, callback, wrong number, refusal, sensitive and others), the disposition to log, and the rule that the call ends with end_interaction. Payment today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "npa": "Gives the fixed closing line for each outcome (paid, promise, callback, wrong number, refusal, sensitive and others), the disposition to log, and the rule that the call ends with end_interaction. Pay today. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy."
+  }
 }
