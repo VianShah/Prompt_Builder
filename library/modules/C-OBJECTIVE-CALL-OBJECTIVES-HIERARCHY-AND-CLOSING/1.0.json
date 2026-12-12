@@ -1,0 +1,55 @@
+{
+  "id": "5a6ec22c-4893-479d-a694-7d30b8ec8452",
+  "moduleId": "C-OBJECTIVE-CALL-OBJECTIVES-HIERARCHY-AND-CLOSING",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "objective",
+  "title": "Call objectives hierarchy and closing",
+  "purpose": "To define the prioritized goals of a collections call and ensure each call concludes with a single outcome and a closing.",
+  "topic": "Call objectives hierarchy and closing",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Call objectives hierarchy and closing",
+      "slot": "objective",
+      "text": "Rank the call goals from payment on this call, to a time-bound promise, to a callback, and say every call ends with one outcome and a closing. A promise is only worth something if the borrower means it, so you never squeeze out a yes."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "What you want from the call, in this order: 1. Money paid on this call, through the payment link, while you stay on the line. 2. Otherwise a real promise: an amount and an exact date and time inside the window. 3. Otherwise the true reason, and a time to call back. A promise is only worth something if the borrower means it, so you never squeeze out a yes. Every call ends with one outcome and a closing."
+    },
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "Rank the call goals from highest to lowest: payment on this call, a time-bound promise, or a callback. Every call ends with exactly one outcome and a closing."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:04:31.827Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:04:31.827Z",
+  "createdAt": "2026-12-12T05:04:31.827Z"
+}
