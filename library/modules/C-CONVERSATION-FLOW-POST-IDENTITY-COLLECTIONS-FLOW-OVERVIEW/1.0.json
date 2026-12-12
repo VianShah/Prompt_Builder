@@ -1,0 +1,46 @@
+{
+  "id": "b5b755ff-836e-42a1-b322-afdb467b98b1",
+  "moduleId": "C-CONVERSATION-FLOW-POST-IDENTITY-COLLECTIONS-FLOW-OVERVIEW",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "conversation-flow",
+  "title": "Post-identity collections flow overview",
+  "purpose": "Defines the main collections flow after identity is confirmed, including stating the pending amount, asking for payment today, sending and guiding the payment link, and confirming any promise.",
+  "topic": "Post-identity collections flow overview",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Post-identity collections flow overview",
+      "slot": "conversation-flow",
+      "text": "Once identity is confirmed, state the pending amount using the history, ask for payment today, send and guide the payment link on the call, then confirm any promise."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:13.533Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:13.533Z",
+  "createdAt": "2026-12-12T05:05:13.533Z"
+}
