@@ -236,6 +236,11 @@ const ROUTES = {
 };
 const route = () => { const h = location.hash.slice(1).split("?")[0]; return ROUTES[h] ? h : "agents"; };
 // The Sarvam sign-in lasts about 24 hours: warn in the last two, on every page.
+// With no AI model, every AI button would sit greyed out. One banner says why, and those buttons are hidden (CSS: body.ai-off).
+function aiOffBanner() {
+  if (!R.health || aiOn() || !["improve", "create", "modules", "module"].includes(route())) return "";
+  return `<div class="notice"><span><b>AI is off.</b> Drafting, reviews and rewrites are hidden until an AI model key is set. Feedback is still placed with keyword rules, and editing by hand works.</span></div>`;
+}
 function expiryBanner() {
   const s = R.sarvam; if (!s || !s.hasToken || s.expired || !s.expiresAt) return "";
   const left = Date.parse(s.expiresAt) - Date.now(); if (left <= 0 || left > 2 * 3600e3) return "";
@@ -252,7 +257,8 @@ function render() {
   $$("#tabs a").forEach(x => x.setAttribute("aria-current", x.getAttribute("href") === "#" + r || (x.dataset.also || "").split(" ").includes(r) ? "page" : "false"));
   updateBadge();
   const audio = $("#callAudio");
-  $("#app").innerHTML = expiryBanner() + ROUTES[r].view();
+  document.body.classList.toggle("ai-off", !!R.health && !aiOn());
+  $("#app").innerHTML = expiryBanner() + aiOffBanner() + ROUTES[r].view();
   wireAudio(audio);
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({ preventScroll: true }); try { if (ss != null) el.setSelectionRange(ss, se); } catch (e) { } } }
 }
@@ -270,24 +276,23 @@ const seg = (path, opts, val) => `<div class="seg" role="group">${opts.map(([v, 
 const yn = (path, val) => seg(path, [[true, "Yes"], [false, "No"]], val);
 const trow = (title, hint, ctrl) => `<div class="toggle-row"><div class="t"><b>${title}</b><span>${hint}</span></div>${ctrl}</div>`;
 const field = (label, path, val, hint = "", type = "text") => `<label class="f">${label}${hint ? ` <span class="hint">${hint}</span>` : ""}<input type="${type}" id="f-${path.replace(/\./g, '-')}" data-bind="${path}" value="${esc(val)}"></label>`;
-const STEPS = ["Client", "Source", "Review"]; // New prompt
 
 // ---------- OVERVIEW ----------
 function viewOverview() {
   const k = (n, l, href) => `<a class="kpi" href="${href}" style="text-decoration:none;color:inherit"><b>${n}</b><span>${l}</span></a>`;
   const live = (R.prompts || []).filter(p => p.live).length;
   const pending = (R.approvals || []).filter(v => v.status === "pending").length;
-  const create = STEPS.map((s, i) => `<span class="st"><i>${String(i + 1).padStart(2, "0")}</i>${s}</span>`).join('<span class="ar">→</span>');
-  const improve = ["Refresh agents from Sarvam", "Import the live Sarvam prompt", "Bring in UAT feedback", "Map items to section and block", "Draft or hand-edit the fix", "New version → approval", "Push to Sarvam (UAT first)"].map((s, i) => `<span class="st"><i>${String(i + 1).padStart(2, "0")}</i>${s}</span>`).join('<span class="ar">→</span>');
+  const create = [...NP_STEPS, "Save as draft", "Approve", "Push to Sarvam"].map((s, i) => `<span class="st"><i>${String(i + 1).padStart(2, "0")}</i>${s}</span>`).join('<span class="ar">→</span>');
+  const improve = ["Open the agent", "Add input: notes, a transcript or a call", "Place each item in the prompt", "Fix all in one version", "Test (optional)", "Approve", "Push to UAT, then live"].map((s, i) => `<span class="st"><i>${String(i + 1).padStart(2, "0")}</i>${s}</span>`).join('<span class="ar">→</span>');
   return `
-  <div class="view-head"><div><h1>How the prompt system works</h1><p>Prompts are built from tested blocks or imported from the live Sarvam agents. Every change is traced to its block, versioned, approved, and confirmed against the Sarvam version Kollect calls.</p></div>
+  <div class="view-head"><div><h1>How the prompt system works</h1><p>Prompts are built from tested blocks or imported from the live Sarvam agents. Every change is traced to its block, versioned and approved, then pushed to Sarvam as a new committed version, which the agent's calls use.</p></div>
   <div class="row"><a class="btn primary" href="#agents">Agents</a><a class="btn" href="#create">Create a prompt</a></div></div>
   <div class="stack">
   <div class="kpis">${k((R.agents || []).length, "Sarvam agents", "#agents")}${k((R.prompts || []).length, "Prompts tracked", "#improve")}${k(live, "Prompts with a live version", "#improve")}${k(pending, "Versions waiting for approval", "#approvals")}${k((R.core || []).length, "Shared-core fixes logged", "#library")}</div>
   <div class="panel stack"><div><h2>Journey 1 · Improve a live agent</h2><p class="muted small">The everyday path once agents are in production.</p></div><div class="journey">${improve}</div></div>
   <div class="panel stack"><div><h2>Journey 2 · Create a prompt end to end</h2><p class="muted small">For a new client or bucket. Saved prompts follow the same approval path.</p></div><div class="journey">${create}</div></div>
   <div class="grid2">
-    <div class="panel stack"><div><h2>Ten layers</h2><p class="muted small">Precedence when rules clash: ${PRECEDENCE.join(" › ")}.</p></div>
+    <div class="panel stack"><div><h2>${LAYERS.length} layers</h2><p class="muted small">Precedence when rules clash: ${PRECEDENCE.join(" › ")}.</p></div>
       <div class="layers">${LAYERS.map(l => `<div class="layer"><span class="id" style="color:${LAYER_COLOR(l.id)}">${l.id}</span><div style="min-width:0"><b>${l.name}</b><div class="d">${l.d}</div></div><span class="chip lvl">${l.edit}</span></div>`).join("")}</div></div>
     <div class="stack">
       <div class="panel stack"><h2>Connections</h2>${healthRows()}</div>
@@ -304,7 +309,7 @@ function healthRows() {
   return `<div class="stack" style="gap:6px">
    ${row(h.db && h.db.ok && h.db.kind === "postgres", "Database", h.db ? (h.db.kind === "postgres" ? (h.db.ok ? "Render Postgres connected." : "Postgres error: " + esc(h.db.error)) : "Local file store. Set DATABASE_URL on Render or data is lost on each deploy.") : "Unknown")}
 
-   ${row(h.llm && h.llm.length, "AI model", h.llm && h.llm.length ? esc(h.llm.join(" → ")) : "No GEMINI_API_KEY or GLM key: feedback is mapped with keyword rules and AI drafting is off.")}
+   ${row(h.llm && h.llm.length, "AI model", h.llm && h.llm.length ? esc(h.llm.join(" → ")) : "No AI model key (SARVAM_LLM_API_KEY, or the GLM or Gemini fallback): feedback is placed with keyword rules and AI drafting is off.")}
    ${row(R.sarvam && R.sarvam.hasToken, "Sarvam", "Prompts are read from Sarvam automatically, and approved changes are pushed back with Push to Sarvam.")}
   </div>`;
 }
@@ -1204,7 +1209,7 @@ function changesTab(cur) {
    <div class="stack">
     <div class="row" style="justify-content:space-between"><h2>Fixes</h2>${items.length ? `<span class="small muted">${counts.new || 0} new · ${counts.mapped || 0} to fix · ${counts.applied || 0} done · <a href="#" data-act="tab" data-t="history">all past items</a></span>` : ""}</div>
     ${items.some(i => i.status === "new") ? `<div class="row"><button class="btn ${toFix.length ? "" : "primary "}ai" data-act="map-all">Find where each new item goes in the prompt</button></div>` : ""}
-    ${toFix.length && canDo("edit") ? `<div class="fixall"><div><b>${toFix.length} item${toFix.length === 1 ? "" : "s"} to fix.</b> <span class="small muted">The AI drafts each fix on top of the previous one, then ${openDraft(latest) ? `adds them to draft v${esc(latest.v)}` : `saves v${esc(bumpV(latest.v))} as a draft`}, so it's approved and pushed once.${toFix.length > 1 ? " To fix only some, tick them." : ""}</span></div>
+    ${toFix.length && canDo("edit") && aiOn() ? `<div class="fixall"><div><b>${toFix.length} item${toFix.length === 1 ? "" : "s"} to fix.</b> <span class="small muted">The AI drafts each fix on top of the previous one, then ${openDraft(latest) ? `adds them to draft v${esc(latest.v)}` : `saves v${esc(bumpV(latest.v))} as a draft`}, so it's approved and pushed once.${toFix.length > 1 ? " To fix only some, tick them." : ""}</span></div>
      <button class="btn primary ai" data-act="fb-batch-all" ${aiOn() ? "" : "disabled title='No AI model configured'"}>${toFix.length === 1 ? "Fix it in one version" : `Fix all ${toFix.length} in one version`}</button></div>` : ""}
     <div class="stack" style="gap:10px">${items.length ? [...items].reverse().sort((x, y) => (FB_ORDER[x.status] ?? 9) - (FB_ORDER[y.status] ?? 9)).map(it => fbCard(it, latest)).join("") : `<div class="empty">Nothing yet. Use + Add input above, or flag mistakes on the <a href="#" data-act="tab" data-t="calls">Calls</a> tab.</div>`}</div>
    </div>
@@ -1779,7 +1784,7 @@ function viewLibrary() {
   const list = BLOCKS.filter(b => f === "all" || b.layer === f);
   const core = R.core || [];
   return `
-  <div class="view-head"><div><h1>Block library</h1><p>${BLOCKS.length} blocks. Each records its layer, where it came from, and how it can be changed.</p></div></div>
+  <div class="view-head"><div><h1>Built-in blocks</h1><p>${BLOCKS.length} blocks that ship with the builder. Each records its layer, where it came from, and how it can be changed. The rules learned from your own agents are on the <a href="#modules">Library</a> page.</p></div></div>
   <div class="stack">
   <div class="row" style="gap:6px">${["all", ...LAYERS.map(l => l.id)].map(id => `<button class="btn sm" data-act="libf" data-f="${id}" style="${f === id ? "background:var(--accent-soft);border-color:var(--accent);color:var(--accent)" : ""}">${id === "all" ? "All layers" : id + " " + LAYERS.find(l => l.id === id).name}</button>`).join("")}</div>
   <div class="tbl-wrap"><table><thead><tr><th>Block</th><th>Section</th><th>Layer</th><th>Source</th><th>Change by</th></tr></thead><tbody>

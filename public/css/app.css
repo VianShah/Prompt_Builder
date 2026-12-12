@@ -700,3 +700,6 @@ input[type=search]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 /* Fixes tab: the one main action, above the list. */
 .fixall{position:sticky;top:8px;z-index:4;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid var(--accent);border-radius:var(--r);background:var(--surface)}
 .fixall > div{flex:1;min-width:220px}
+
+/* AI off: the banner explains it once, so the disabled AI buttons are hidden instead of greyed out. */
+body.ai-off .btn.ai[disabled]{display:none}

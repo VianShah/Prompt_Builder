@@ -54,7 +54,8 @@ After signing in, **Load all prompts** on the Agents page copies every agent's c
 - **Agents:** one list with search; unlinked new prompts are listed too. **+ New agent** opens New prompt; Refresh, Load all prompts and Compare are under ⋯.
 - **Agent page:** tabs **Calls**, **Prompt**, **Fixes**. A bar above the tabs shows where the newest version is (Draft → Test → Approve → UAT → Live) with one main button for the next step. Settings, History and rollback, Test a version, the prompt actions (knowledge base and tidy up, Optimize, copy, download) and the agent actions are under ⋯.
 - **Fixes:** **+ Add input** takes notes or a file, a transcript, or sends you to a call recording on the Calls tab. Every mistake lands in one list; **Fix all N in one version** drafts them together. Regression tests and the Sarvam text test are on the Test step; past items are on History.
-- **Library:** structure and rules per agent type (below). **Approvals:** review and push.
+- **Library:** structure and rules per agent type (below). **Approvals:** review and push. Under Reference: **Built-in blocks** (the blocks that ship with the builder) and **How it works**.
+- **AI off:** with no AI model key, one banner says so and the AI buttons are hidden; keyword placement and hand edits still work.
 
 ### Knowledge base from documents
 
@@ -149,7 +150,7 @@ server/
   routes/feedback.js  Feedback items, mapping, drafts, apply
   routes/ai.js        Review and KB drafting
 shared/
-  blocks.js           Block library, presets, layers (used by server and browser)
+  blocks.js           Built-in blocks, presets, layers (used by server and browser)
   promptcore.js       Assembly, markdown, validation, diff, feedback and import heuristics
 public/               index.html, css/app.css, js/app.js
 scripts/              import-local-data.js, export-sarvam-token.js
