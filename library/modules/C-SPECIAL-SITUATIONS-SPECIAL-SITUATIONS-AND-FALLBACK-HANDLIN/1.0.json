@@ -1,0 +1,52 @@
+{
+  "id": "f047e7d2-10f2-4e50-b5ff-e3801912d777",
+  "moduleId": "C-SPECIAL-SITUATIONS-SPECIAL-SITUATIONS-AND-FALLBACK-HANDLIN",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Special situations and fallback handling",
+  "purpose": "",
+  "topic": "Special situations and fallback handling",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Special situations and fallback handling",
+      "slot": "special-situations",
+      "text": "- **Online नहीं कर सकता** (no UPI, hacked, bank down): the [[client_name]] app, or someone they trust paying through the forwarded Pay Now message. Never cash, never a person.\n- **Autopay से कट जाएगा:** the auto debit did not go through, that is why it is overdue.\n- **Other EMIs due:** the [[client_name]] overdue is already pending and the charges are running on it.\n- **Refuses three times with no amount and no date:** the refusal closing (rtp).\n- **Demand notice was issued:** this leads. State the overdue amount, that [[client_name]] has issued a demand notice on this loan account, and that clearing the full overdue today is the way to avoid further action on it; then today is the only target (full amount, then two EMIs, then one EMI, all today). If asked what happens next: the notice may be taken forward under the lender's approved process, and paying today can stop that. Never court, police, arrest, FIR, visit, seizure or family, and nothing about the notice beyond this.\n- **Earlier reasons** (salary, illness, travel): ask about them (\"salary आ गई?\").\n- **They already named a time today:** acknowledge it, say the amount, and ask once whether it can be done right now while you are on the line, since it takes a couple of minutes. If not, apply the timing rule in step 4 before confirming anything."
+    }
+  ],
+  "requires": [],
+  "params": [
+    {
+      "name": "client_name",
+      "label": "client name",
+      "example": ""
+    }
+  ],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:43.145Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:43.145Z",
+  "createdAt": "2026-12-12T05:05:43.145Z"
+}
