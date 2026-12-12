@@ -1,0 +1,51 @@
+{
+  "id": "202c4a4d-2f95-42f8-bf99-9f350e1d9b03",
+  "moduleId": "C-CONVERSATION-FLOW-STATE-AMOUNT-AND-ASK-FOR-TODAY-S-PAYMENT",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "conversation-flow",
+  "title": "State amount and ask for today's payment",
+  "purpose": "Defines how to state the pending amount and ask for payment today, adapting to prior context and history.",
+  "topic": "State amount and ask for today's payment",
+  "origin": "extracted",
+  "fromBucket": "b1",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "State amount and ask for today's payment",
+      "slot": "conversation-flow",
+      "text": "Once identity is confirmed, state the pending amount using the history, ask for payment today, send and guide the payment link on the call, then confirm any promise."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "They already named a time today: acknowledge it, say the amount, and ask once whether it can be done right now while you are on the line, since it takes a couple of minutes. If not, their time is the promise to confirm (step 5). Never ignore it. No time given: say the amount is overdue and ask for it today, in your own words, saying the actual total from section 3 in words, then whether it can be cleared today. When section 3 shows empty brackets for the total: 'आपकी [[client_name]] EMI pending है, सही amount [[client_name]] app में दिख जाएगा। आज clear हो जाएगा?' with no figure. Never speak a placeholder or anything in square brackets. The overdue total is not 'one EMI'; call it EMI only when you mean {{emi_amount}}. More than one loan: it is the total across them. History changes the opening. When {{prior_context}} has a promise, a payment, a demand notice or a reason, your step-2 line starts from it, never from the plain amount line."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:17.023Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:17.023Z",
+  "createdAt": "2026-12-12T05:05:17.023Z"
+}
