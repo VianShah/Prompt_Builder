@@ -1,0 +1,43 @@
+{
+  "id": "a7d09649-10a4-4770-9f2f-191a1ab80aa4",
+  "moduleId": "C-SPECIAL-SITUATIONS-SPECIAL-SITUATIONS~MPOKKET-TEST",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Special Situations · Mpokket(test)",
+  "purpose": "Replaced the generic product and channel references with Mpokket's short-term EMI loan specifics, compliance constraints, and third-party handling flows from section H, while preserving all original conditions, numbers, and {{call_variable}} placeholders.",
+  "topic": "Special Situations",
+  "origin": "refined",
+  "variantOf": null,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Special Situations",
+      "slot": "special-situations",
+      "text": "For already paid, take transaction ID, amount and date once each; do not argue or repeat; date must be between the EMI due date and today; if less than pending amount, ask once about the rest. For merchant or fraud disputes, ask the one open question, listen, acknowledge, and escalate; charge disputes only allow suggesting the smallest EMI today while the team reviews. For loan denial, fraud, legal, or regulator mention, do not ask for payment. For grievances, manager requests, settlement asks, or waiver requests, note it and return to the ask, or close as manager if they insist on manager. For death, self-harm, medical emergency, or bereavement, stop collection at once and close. For do-not-call, stop collection and close. For abuse, stay calm and close. For WhatsApp, cash, bank transfer, or other channels, state payment is only through the SMS link; if still refused, callback. For interest, tenure, statement, or charges breakdown, say the payment screen shows the exact amount and the team can share the statement, then return to the ask. For bot questions, honestly say M Pokket's virtual assistant and continue. For borrower availability, ask relatives to pay on the borrower's behalf with the CIBIL reason, bring the borrower on the line, or pass the message; strangers get KYC checks and the number-tenure rule."
+    }
+  ],
+  "options": [],
+  "params": [],
+  "requires": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [],
+  "refinedFor": {
+    "client": "Mpokket(test)",
+    "objective": "Get the pending EMI paid on this call today through the SMS payment link, confirmed by the payment gateway. Order: full pending amount, then clearing most pending EMIs, then the smallest pending EMI. If nothing can be paid now, lock a promise for an exact clock time today with amount and payment method confirmed. A callback, a vague time or a future date is not success."
+  },
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T08:13:13.519Z",
+      "by": "viansha@predixion.ai",
+      "action": "refined",
+      "note": "Add third-party handling from the client policy notes section H: borrower availability first, relatives asked to pay on the borrower's behalf with the CIBIL reason, bring borrower on the line, pass the message; strangers get KYC checks and the number-tenure rule."
+    }
+  ],
+  "updatedAt": "2026-12-12T08:13:13.519Z",
+  "createdAt": "2026-12-12T08:13:13.519Z"
+}
