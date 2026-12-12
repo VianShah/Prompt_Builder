@@ -1,0 +1,48 @@
+{
+  "id": "71da4fe3-2b5c-4e24-a653-c9797c9a4d51",
+  "moduleId": "C-OBJECTIONS-PROMISE-CONFIRMATION-REQUIREMENTS",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "objections",
+  "title": "Promise confirmation requirements",
+  "purpose": "Ensure a promise includes an amount and an exact time today or a day and time, validated with date checks and limited confirmation attempts before closing.",
+  "topic": "Promise confirmation requirements",
+  "origin": "extracted",
+  "fromBucket": "b1",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Promise confirmation requirements",
+      "slot": "objections",
+      "text": "A promise needs an amount and an exact time today, or a day and time. When they name any day or date other than today, first call tool:check_date with the date exactly as they said it, and go on only if it passes: a past date, a date that does not exist (31 February) or one more than thirty days away is never accepted, said back or noted. Name the day from the calendar, with its weekday and date when it is not today. Say it back once in one line and ask for their yes. Ask for confirmation at most twice in a call. Never more than {{total_overdue}}. A plain yes to that line is a promise. A yes with 'देखता हूँ', 'try', 'कोशिश' is not; ask once what is uncertain. Still vague: callback. Right after the yes: the colleague check (section 7), then the promise closing. Never use the promise closing without this confirmation line and their yes in the call."
+    }
+  ],
+  "requires": [
+    "total_overdue"
+  ],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:24.631Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:24.631Z",
+  "createdAt": "2026-12-12T05:05:24.631Z"
+}
