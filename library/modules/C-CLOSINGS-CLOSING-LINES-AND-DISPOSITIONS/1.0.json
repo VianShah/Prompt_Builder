@@ -1,0 +1,51 @@
+{
+  "id": "cabd2be7-bb81-405f-b466-647d40cf4c41",
+  "moduleId": "C-CLOSINGS-CLOSING-LINES-AND-DISPOSITIONS",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "closings",
+  "title": "Closing lines and dispositions",
+  "purpose": "Provides fixed closing lines for outcomes and specifies that the call ends with an end_interaction call containing an empty reply text.",
+  "topic": "Closing lines and dispositions",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Closing lines and dispositions",
+      "slot": "closings",
+      "text": "Gives the fixed closing line for each outcome (paid, promise, callback, wrong number, refusal, sensitive and others), the disposition to log, and the rule that the call ends with end_interaction."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "Use the fixed closing line for each outcome: paid, promise, callback, wrong number, refusal, sensitive, and others. Log the correct disposition. The call always ends with one call of end_interaction with an empty reply text, and the closing must be inside end_message."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:45.788Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:45.788Z",
+  "createdAt": "2026-12-12T05:05:45.788Z"
+}
