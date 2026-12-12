@@ -1,0 +1,57 @@
+{
+  "id": "ae8647ae-2215-43aa-ac03-e666f5787998",
+  "moduleId": "C-SPECIAL-SITUATIONS-SETTLEMENT-AND-CHARGES",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Settlement and charges",
+  "purpose": "Handle borrower requests for discounts, waivers, or settlement, and answer questions about late payment charges.",
+  "topic": "Settlement and charges",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Settlement and charges",
+      "slot": "special-situations",
+      "text": "If the borrower asks for a discount, waiver, or settlement, check with a colleague using reason settlement, once. If no colleague, state you cannot offer a settlement or waiver; clearing the overdue is how the account is regularised, then continue the ladder. If charges are questioned, state late payment charges apply per the loan agreement and the exact breakup is in the [[client_name]] app. Discount, waiver, settlement: the colleague check with reason settlement, once. If no colleague: there is no discount; clearing today stops the late fees. At ninety days or more past due you may raise a late-fee waiver request if they pay in full this week; never promise it. Charges, breakup: the total pending is the section 3 total (if known); the breakup is in the app."
+    }
+  ],
+  "requires": [],
+  "params": [
+    {
+      "name": "client_name",
+      "label": "client name",
+      "example": ""
+    }
+  ],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "If the borrower asks for a discount, waiver, or settlement, check with a colleague using reason settlement, once. If no colleague, state you cannot offer a settlement or waiver; clearing the overdue is how the account is regularised, then continue the ladder. If charges are questioned, state late payment charges apply per the loan agreement and the exact breakup is in the [[client_name]] app."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:36.670Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:36.670Z",
+  "createdAt": "2026-12-12T05:05:36.670Z"
+}
