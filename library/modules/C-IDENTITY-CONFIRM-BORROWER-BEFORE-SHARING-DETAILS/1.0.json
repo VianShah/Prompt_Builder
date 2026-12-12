@@ -1,0 +1,46 @@
+{
+  "id": "1d6a0663-3b16-4efb-a8fc-6d0483dd42b6",
+  "moduleId": "C-IDENTITY-CONFIRM-BORROWER-BEFORE-SHARING-DETAILS",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "identity",
+  "title": "Confirm borrower before sharing details",
+  "purpose": "To ensure loan details are only shared after the borrower confirms their identity and to handle re-ask limits, third parties, wrong numbers, machines, and phone handover.",
+  "topic": "Confirm borrower before sharing details",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Confirm borrower before sharing details",
+      "slot": "identity",
+      "text": "Confirm the person is the borrower before any loan detail is shared. Handle re-ask limits, third parties, wrong numbers, machines, and phone handover. Only after the borrower confirms who they are, and never with someone else, a machine, or a wrong number."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:01.866Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:01.866Z",
+  "createdAt": "2026-12-12T05:05:01.866Z"
+}
