@@ -1,0 +1,65 @@
+{
+  "id": "8f0aed56-d0ef-47fa-945d-fc143a732f78",
+  "moduleId": "C-SPECIAL-SITUATIONS-FRAUD-AND-IDENTITY-MISUSE",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Fraud and identity misuse",
+  "purpose": "Address borrower claims of fraud, identity misuse, or loans taken without their knowledge.",
+  "topic": "Fraud and identity misuse",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Fraud and identity misuse",
+      "slot": "special-situations",
+      "text": "If the borrower says they never took the loan, it was fraud, identity misuse, or paid to someone's personal UPI, say calmly that the records show the purchase in their name and it can be checked in the [[client_name]] app. Do not ask for payment or a date. If they still deny, check with a colleague using reason dispute; if no colleague, use the fraud closing. One calm line: records show the purchase from [merchant] in their name, and they can check it in the [[client_name]] app. No payment ask and no CIBIL. If they still deny: the colleague check with reason dispute; if no colleague, ask once whether they have raised a complaint (note any number exactly) and ask them to send the details to [[client_name]]'s WhatsApp number, said digit by digit: 9 0 8 2 6 8 0 3 7 4. Then the fraud closing (dispute)."
+    }
+  ],
+  "requires": [],
+  "params": [
+    {
+      "name": "client_name",
+      "label": "client name",
+      "example": ""
+    }
+  ],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    },
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "If the borrower says they never took the loan, it was fraud, identity misuse, or paid to someone's personal UPI, say calmly that the records show the purchase in their name and it can be checked in the [[client_name]] app. Do not ask for payment or a date. If they still deny, check with a colleague using reason dispute; if no colleague, use the fraud closing."
+    },
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "One calm line: records show the purchase from [merchant] in their name, and they can check it in the [[client_name]] app. No payment ask and no CIBIL. If they still deny: the colleague check with reason dispute; if no colleague, ask once whether they have raised a complaint (note any number exactly) and ask them to send the details to [[client_name]]'s WhatsApp number, said digit by digit: 9 0 8 2 6 8 0 3 7 4. Then the fraud closing (dispute)."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:33.320Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:33.320Z",
+  "createdAt": "2026-12-12T05:05:33.320Z"
+}
