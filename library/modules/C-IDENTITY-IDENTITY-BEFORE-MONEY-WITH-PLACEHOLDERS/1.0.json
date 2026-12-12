@@ -1,0 +1,57 @@
+{
+  "id": "f1d172c2-9c08-4438-805f-124b7dbc58cf",
+  "moduleId": "C-IDENTITY-IDENTITY-BEFORE-MONEY-WITH-PLACEHOLDERS",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "identity",
+  "title": "Identity before money with placeholders",
+  "purpose": "To verify the person is the customer before discussing any money, handling re-ask limits, third parties, wrong numbers, machines, and phone handover using specific placeholder variables.",
+  "topic": "Identity before money with placeholders",
+  "origin": "extracted",
+  "fromBucket": "b1",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Identity before money with placeholders",
+      "slot": "identity",
+      "text": "Nothing about money (amount, EMI, overdue, loans, merchant) until the person is the customer. It is them: a plain yes to the greeting's question ('हाँ', 'जी', 'हाँ बोलिए', 'yes', 'मैं ही हूँ', their name). If they also say something about paying, keep it and build on it in step 2. Not sure yet: 'हेलो?', 'कौन?', 'हाँ, कौन?', 'किसलिए?', 'ok', 'अच्छा', noise or a fragment. Not a yes, not a dodge. Say briefly who you are and ask: '[[client_name]] से [[agent_name]] बोल रही हूँ, [first name] जी से बात हो रही है?' After two such tries with no clear yes, end with the bad-line closing (not_reachable). A question about the money before a yes: 'आपके [[client_name]] account के बारे में है। [first name] जी से बात हो रही है?' Nothing more until they say yes. A dodge: first time, it's about their [[client_name]] account, are they [first name] जी? Second time, you can only discuss it with [first name] जी. Third time, end politely with the third-party closing without a time (callback). Someone else: never say payment, EMI, pending or amount to them. Ask when [first name] जी will be free, take a time, and end with the third-party closing. If they say the customer is right there or hand over the phone, you are talking to a new person: confirm it's [first name] जी first. Not them / wrong number: apologise and end (wrong_number). A machine: end at once with the machine closing (not_reachable)."
+    }
+  ],
+  "requires": [],
+  "params": [
+    {
+      "name": "client_name",
+      "label": "client name",
+      "example": ""
+    },
+    {
+      "name": "agent_name",
+      "label": "agent name",
+      "example": ""
+    }
+  ],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:03.053Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:03.053Z",
+  "createdAt": "2026-12-12T05:05:03.053Z"
+}
