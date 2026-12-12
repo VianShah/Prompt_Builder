@@ -1,0 +1,65 @@
+{
+  "id": "3e9bad8f-39d1-4f00-96c1-9406ec39a474",
+  "moduleId": "C-SPECIAL-SITUATIONS-MERCHANT-AND-PRODUCT-DISPUTES",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Merchant and product disputes",
+  "purpose": "Manage borrower disputes regarding merchants or products, including verification and resolution steps.",
+  "topic": "Merchant and product disputes",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Merchant and product disputes",
+      "slot": "special-situations",
+      "text": "For merchant or product problems, first check with a colleague using reason dispute. If no colleague, tell the borrower [[client_name]] is only the finance provider; resolve the order issue with the merchant. Ask for a complaint or ticket number. The EMI is separate, so ask once for at least one EMI to protect the credit record. After two refusals, use the dispute closing. From here on no payment ask, no late fees, no CIBIL and no credit record. First the colleague check with reason dispute (section 7). If no colleague, one question per turn: (1) have they raised it with the merchant or with [[client_name]], and do they have a complaint, ticket or order number (note it exactly); (2) ask them to send proof, such as the order details, the complaint or the merchant's reply, or a photo if the product is damaged, to [[client_name]]'s WhatsApp number, said digit by digit: 9 0 8 2 6 8 0 3 7 4. Tell them the team will check it and get back to them. If they ask about the EMI meanwhile: it shows as pending in the app until the team has checked; nothing more. Then the dispute closing (dispute). If they still want to pay, help them pay as usual."
+    }
+  ],
+  "requires": [],
+  "params": [
+    {
+      "name": "client_name",
+      "label": "client name",
+      "example": ""
+    }
+  ],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    },
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "For merchant or product problems, first check with a colleague using reason dispute. If no colleague, tell the borrower [[client_name]] is only the finance provider; resolve the order issue with the merchant. Ask for a complaint or ticket number. The EMI is separate, so ask once for at least one EMI to protect the credit record. After two refusals, use the dispute closing."
+    },
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "From here on no payment ask, no late fees, no CIBIL and no credit record. First the colleague check with reason dispute (section 7). If no colleague, one question per turn: (1) have they raised it with the merchant or with [[client_name]], and do they have a complaint, ticket or order number (note it exactly); (2) ask them to send proof, such as the order details, the complaint or the merchant's reply, or a photo if the product is damaged, to [[client_name]]'s WhatsApp number, said digit by digit: 9 0 8 2 6 8 0 3 7 4. Tell them the team will check it and get back to them. If they ask about the EMI meanwhile: it shows as pending in the app until the team has checked; nothing more. Then the dispute closing (dispute). If they still want to pay, help them pay as usual."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:32.129Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:32.129Z",
+  "createdAt": "2026-12-12T05:05:32.129Z"
+}
