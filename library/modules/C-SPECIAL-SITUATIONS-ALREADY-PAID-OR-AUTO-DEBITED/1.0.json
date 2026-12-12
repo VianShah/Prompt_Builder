@@ -48,8 +48,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    },
+    {
+      "at": "2026-12-12T05:15:51.059Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:05:30.917Z",
-  "createdAt": "2026-12-12T05:05:30.917Z"
+  "updatedAt": "2026-12-12T05:15:51.059Z",
+  "createdAt": "2026-12-12T05:05:30.917Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "If the borrower says they already paid, were auto-debited, or closed the loan, never argue and never say you will update records. Ask for the date and amount together, once. Some employers check credit reports when hiring, so a low score can affect job applications. Pay today. Go straight to the paid-claim closing.",
+    "b91": "If the borrower says they already paid, were auto-debited, or closed the loan, never argue and never say you will update records. Ask for the date and amount together, once. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Pay today. Go straight to the paid-claim closing.",
+    "b121": "If the borrower says they already paid, were auto-debited, or closed the loan, never argue and never say you will update records. Ask for the date and amount together, once. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Pay today. Go straight to the paid-claim closing.",
+    "npa": "If the borrower says they already paid, were auto-debited, or closed the loan, never argue and never say you will update records. Ask for the date and amount together, once. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Pay today. Go straight to the paid-claim closing."
+  }
 }
