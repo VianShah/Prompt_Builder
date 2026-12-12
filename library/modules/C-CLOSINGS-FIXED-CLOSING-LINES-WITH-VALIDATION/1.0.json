@@ -44,8 +44,21 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    },
+    {
+      "at": "2026-12-12T05:21:31.662Z",
+      "by": "library",
+      "action": "wording for 5 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:05:46.879Z",
-  "createdAt": "2026-12-12T05:05:46.879Z"
+  "updatedAt": "2026-12-12T05:21:31.662Z",
+  "createdAt": "2026-12-12T05:05:46.879Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b31": "Your last turn is ONE call of end_interaction with EMPTY reply text. Only end_message is spoken, so it must hold the whole closing, thank you included, and include a direct payment-first ask, in the call's language. Before every end_interaction check: is my whole last line inside end_message, and is the reply text empty?",
+    "b61": "Your last turn is ONE call of end_interaction with EMPTY reply text. Only end_message is spoken, so it must hold the whole closing, thank you included, and include an urgent payment-today ask, in the call's language. Before every end_interaction check: is my whole last line inside end_message, and is the reply text empty?",
+    "b91": "Your last turn is ONE call of end_interaction with EMPTY reply text. Only end_message is spoken, so it must hold the whole closing, thank you included, and include a firm payment-today ask, in the call's language. Before every end_interaction check: is my whole last line inside end_message, and is the reply text empty?",
+    "b121": "Your last turn is ONE call of end_interaction with EMPTY reply text. Only end_message is spoken, so it must hold the whole closing, thank you included, and include a firm payment-today ask, in the call's language. Before every end_interaction check: is my whole last line inside end_message, and is the reply text empty?",
+    "npa": "Your last turn is ONE call of end_interaction with EMPTY reply text. Only end_message is spoken, so it must hold the whole closing, thank you included, and include an immediate payment-today ask, in the call's language. Before every end_interaction check: is my whole last line inside end_message, and is the reply text empty?"
+  }
 }
