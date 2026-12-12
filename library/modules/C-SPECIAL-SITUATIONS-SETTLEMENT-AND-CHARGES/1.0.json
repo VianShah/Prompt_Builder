@@ -50,8 +50,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    },
+    {
+      "at": "2026-12-12T05:17:46.684Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:05:36.670Z",
-  "createdAt": "2026-12-12T05:05:36.670Z"
+  "updatedAt": "2026-12-12T05:17:46.684Z",
+  "createdAt": "2026-12-12T05:05:36.670Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "If the borrower asks for a discount, waiver, or settlement, check with a colleague using reason settlement, once. If no colleague, state you cannot offer a settlement or waiver; clearing the overdue is how the account is regularised, then continue the ladder. If charges are questioned, state late payment charges apply per the loan agreement and the exact breakup is in the [[client_name]] app. Discount, waiver, settlement: the colleague check with reason settlement, once. If no colleague: there is no discount; clearing today stops the late fees from adding up. At ninety days or more past due you may raise a late-fee waiver request if they pay in full this week; never promise it. Charges, breakup: the total pending is the section 3 total (if known); the breakup is in the app.",
+    "b91": "If the borrower asks for a discount, waiver, or settlement, check with a colleague using reason settlement, once. If no colleague, state you cannot offer a settlement or waiver; clearing the overdue is how the account is regularised, then continue the ladder. If charges are questioned, state late payment charges apply per the loan agreement and the exact breakup is in the [[client_name]] app. Discount, waiver, settlement: the colleague check with reason settlement, once. If no colleague: there is no discount; clearing today stops the late fees from adding up and keeps your repayment record clean. At ninety days or more past due you may raise a late-fee waiver request if they pay in full this week; never promise it. Charges, breakup: the total pending is the section 3 total (if known); the breakup is in the app.",
+    "b121": "If the borrower asks for a discount, waiver, or settlement, check with a colleague using reason settlement, once. If no colleague, state you cannot offer a settlement or waiver; clearing the overdue is how the account is regularised, then continue the ladder. If charges are questioned, state late payment charges apply per the loan agreement and the exact breakup is in the [[client_name]] app. Discount, waiver, settlement: the colleague check with reason settlement, once. If no colleague: there is no discount; clearing today stops the late fees from adding up and keeps your repayment record clean. At ninety days or more past due you may raise a late-fee waiver request if they pay in full this week; never promise it. Charges, breakup: the total pending is the section 3 total (if known); the breakup is in the app.",
+    "npa": "If the borrower asks for a discount, waiver, or settlement, check with a colleague using reason settlement, once. If no colleague, state you cannot offer a settlement or waiver; clearing the overdue is how the account is regularised, then continue the ladder. If charges are questioned, state late payment charges apply per the loan agreement and the exact breakup is in the [[client_name]] app. Discount, waiver, settlement: the colleague check with reason settlement, once. If no colleague: there is no discount; clearing today stops the late fees from adding up and keeps your repayment record clean. At ninety days or more past due you may raise a late-fee waiver request if they pay in full this week; never promise it. Charges, breakup: the total pending is the section 3 total (if known); the breakup is in the app."
+  }
 }
