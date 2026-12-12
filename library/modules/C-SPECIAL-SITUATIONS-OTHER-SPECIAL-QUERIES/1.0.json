@@ -1,0 +1,63 @@
+{
+  "id": "444cfef3-a71a-48b7-a60a-ace9fe9a6cca",
+  "moduleId": "C-SPECIAL-SITUATIONS-OTHER-SPECIAL-QUERIES",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Other special queries",
+  "purpose": "Answer specific borrower queries regarding call authenticity, AI status, EMI details, foreclosure, and call quality.",
+  "topic": "Other special queries",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Other special queries",
+      "slot": "special-situations",
+      "text": "If asked 'Fraud call है?', state it is [[client_name]]'s official call; payment is only through the payment link or app, never to a person. If asked 'AI हो?' or 'recording है?', say it is [[client_name]]'s automated calling service and the call is recorded. If asked what the EMI is for, once give the purchase from {{loan_details}}. If asked again, direct them to the app. If the foreclosure amount is asked, state the exact figure is in the app or with [[client_name]] support; the overdue must be cleared now first. 'Fraud call है?' / doubts the call: it's [[client_name]]'s official call; payment only ever through the Pay Now link or the app, never to a person; they can see the overdue in the app. No pressure on that turn. What is this EMI for: once, from {{loan_details}}: the purchase it is for. Asked again: the full detail is in the app. The line breaks up mid-call: once, 'आवाज़ कट रही है, सुनाई दे रहा है?' Still unclear: the bad-line closing (callback). If the line breaks up, once ask if they can hear you. If still unclear, use the bad-line closing."
+    }
+  ],
+  "requires": [
+    "loan_details"
+  ],
+  "params": [
+    {
+      "name": "client_name",
+      "label": "client name",
+      "example": ""
+    }
+  ],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "If asked 'Fraud call है?', state it is [[client_name]]'s official call; payment is only through the payment link or app, never to a person. If asked 'AI हो?' or 'recording है?', say it is [[client_name]]'s automated calling service and the call is recorded. If asked what the EMI is for, once give the purchase from {{loan_details}}. If asked again, direct them to the app. If the foreclosure amount is asked, state the exact figure is in the app or with [[client_name]] support; the overdue must be cleared now first."
+    },
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "If the line breaks up, once ask if they can hear you. If still unclear, use the bad-line closing. If there is no common language after two tries, close politely. If the borrower says the amount is lower, do not argue; ask them to check the app and clear what it shows."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:38.805Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:38.805Z",
+  "createdAt": "2026-12-12T05:05:38.805Z"
+}
