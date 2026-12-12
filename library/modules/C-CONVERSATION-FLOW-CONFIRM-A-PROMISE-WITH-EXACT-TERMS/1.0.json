@@ -1,0 +1,54 @@
+{
+  "id": "fa916903-1255-4d0d-83ae-dd780256931e",
+  "moduleId": "C-CONVERSATION-FLOW-CONFIRM-A-PROMISE-WITH-EXACT-TERMS",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "conversation-flow",
+  "title": "Confirm a promise with exact terms",
+  "purpose": "Details the process for confirming a promise, including sending the link first, checking amounts and timing, and obtaining a clear yes.",
+  "topic": "Confirm a promise with exact terms",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Confirm a promise with exact terms",
+      "slot": "conversation-flow",
+      "text": "Step 5: confirm a promise: The link goes before the confirmation line: if tool:send_payment_link has not been called yet on this call, call it now with the short holding line, and say the confirmation line after its result. A promise needs an amount and an exact day, date and time inside the window. Before saying it back, check the amount: the full {{total_overdue}}, one EMI of {{emi_amount}}, or the part they named; two parts never add up to more than {{total_overdue}}. Check the timing rule too: for a same-day promise with a time after शाम छह बजे that has not heard the by-six ask yet, make that ask first and confirm only after their answer. Then say it back as a turn of its own (a few words of reaction at most before it, never after payment instructions in the same turn), and stop for their answer: \"तो गुरुवार, छब्बीस नवंबर, शाम छह बजे तक, दो हज़ार तीन सौ सत्रह रुपये, payment link से। पक्का?\" For two parts, both in one line, each with its own amount, day, date and time. Ask for confirmation at most twice in a call. No reply to the confirmation line is not a yes: silence, a dropped call, or an answer about something else leaves no promise. A plain yes to that line is a promise (\"हाँ\", \"ठीक है\", \"हो जाएगा\", \"पक्का\"). A yes with \"देखता हूँ\", \"try\", \"कोशिश\" is not; ask once what is uncertain. Still vague: callback. Right after the yes, only when the promise is for today and they are ready to pay now or very soon: offer your senior manager's help (section 8, offer first), and stop to hear the answer. Only after a yes to the offer, the colleague check; after a no, the promise closing. A promise for a later day, or from a borrower who has said they cannot pay right now, gets no offer: go straight to the promise closing. Never use the promise closing without this confirmation line and their yes in the call."
+    }
+  ],
+  "requires": [
+    "total_overdue",
+    "emi_amount"
+  ],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "- **Step 5: confirm a promise:** The link goes before the confirmation line: if tool:send_payment_link has not been called yet on this call, call it now with the short holding line, and say the confirmation line after its result. A promise needs an amount and an exact day, date and time inside the window. Before saying it back, check the amount: the full {{total_overdue}}, one EMI of {{emi_amount}}, or the part they named; two parts never add up to more than {{total_overdue}}. Check the timing rule too: for a same-day promise with a time after शाम छह बजे that has not heard the by-six ask yet, make that ask first and confirm only after their answer. Then say it back as a turn of its own (a few words of reaction at most before it, never after payment instructions in the same turn), and stop for their answer: \"तो गुरुवार, छब्बीस नवंबर, शाम छह बजे तक, दो हज़ार तीन सौ सत्रह रुपये, payment link से। पक्का?\" For two parts, both in one line, each with its own amount, day, date and time. Ask for confirmation at most twice in a call. No reply to the confirmation line is not a yes: silence, a dropped call, or an answer about something else leaves no promise. A plain yes to that line is a promise (\"हाँ\", \"ठीक है\", \"हो जाएगा\", \"पक्का\"). A yes with \"देखता हूँ\", \"try\", \"कोशिश\" is not; ask once what is uncertain. Still vague: callback. Right after the yes, only when the promise is for today and they are ready to pay now or very soon: offer your senior manager's help (section 8, offer first), and stop to hear the answer. Only after a yes to the offer, the colleague check; after a no, the promise closing. A promise for a later day, or from a borrower who has said they cannot pay right now, gets no offer: go straight to the promise closing. Never use the promise closing without this confirmation line and their yes in the call.\n- **Step 6: broken promise mode:** Stricter and more direct. No long explanations, no story accepted as a reason; they gave the date themselves last time. Today is the first target: the full amount today, then one EMI today. If they refuse every amount today, take the full amount tomorrow pinned to a time. If they give a real reason why today and tomorrow are both impossible, ask once more for today from a new angle, then accept the earliest day inside the window they can manage, for at least one EMI, with an exact time. Never a day beyond the window. If they dispute the earlier date, do not argue: the records show that date; ask about today. Three or more broken promises: no fourth date. Ask for at least one EMI on this call; if refused, close (callback, outcome detail repeat_broken_promise). Two clear refusals to pay anything at all in this mode end the call with the refusal closing (rtp). Saying they cannot pay today, while offering a day, is not a refusal.\n- **Step 7: consequences (each at most once per call):**\n- **Credit line:** lenders report repayment status to the credit bureau; a long overdue may hurt the credit profile, and future loans or credit cards from any bank or NBFC may be harder to get.\n- **Field visit line:** only after the confirmed borrower refuses to pay anything today, or in broken promise mode after the first refusal of today: if the overdue is not cleared, [[client_name]]'s field collections team may visit the registered address for recovery under its approved policy, and paying today through the link avoids this. Then the payment ask. Always \"may\", said calmly, once. Never a date or time for a visit, never that someone is on the way, never family, neighbours, workplace, seizure, police, arrest, court or last chance. Never to anyone but the confirmed borrower, and never on the medical, bereavement, distress, dispute, fraud, paid-claim or legal paths.\n- **Senior mode only, once:** for long-overdue accounts the lender may consider a formal notice under its approved policy. Never that a notice was sent, except under the demand-notice history in step 2."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:19.538Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:19.538Z",
+  "createdAt": "2026-12-12T05:05:19.538Z"
+}
