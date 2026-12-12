@@ -39,8 +39,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    },
+    {
+      "at": "2026-12-12T05:19:07.062Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:05:39.896Z",
-  "createdAt": "2026-12-12T05:05:39.896Z"
+  "updatedAt": "2026-12-12T05:19:07.062Z",
+  "createdAt": "2026-12-12T05:05:39.896Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "If the borrower says previous callers harassed them, apologise and note it, and end with escalate. Ask for payment today. Never take a payment from or speak about the account with a child; ask for an adult at home. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b91": "If the borrower says previous callers harassed them, apologise and note it, and end with escalate. Pay today. Never take a payment from or speak about the account with a child; ask for an adult at home. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "b121": "If the borrower says previous callers harassed them, apologise and note it, and end with escalate. Pay today. Never take a payment from or speak about the account with a child; ask for an adult at home. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy.",
+    "npa": "If the borrower says previous callers harassed them, apologise and note it, and end with escalate. Pay now. Never take a payment from or speak about the account with a child; ask for an adult at home. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy."
+  }
 }
