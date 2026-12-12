@@ -44,8 +44,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    },
+    {
+      "at": "2026-12-12T05:11:44.631Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:05:14.870Z",
-  "createdAt": "2026-12-12T05:05:14.870Z"
+  "updatedAt": "2026-12-12T05:11:44.631Z",
+  "createdAt": "2026-12-12T05:05:14.870Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "Your first job is to understand why it has not been paid. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. React to the reason they gave in a few words and build on it. If they gave no reason, ask once, simply, what got in the way (\"क्या दिक्कत आ गई थी?\") before asking for payment today. Never answer a reason with a bare repeat of the payment ask; each ask must fit what they told you.",
+    "b91": "Your first job is to understand why it has not been paid. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. React to their reason in a few words and build on it. If they gave no reason, ask once, simply, what got in the way (\"क्या दिक्कत आ गई थी?\") before asking for payment today. Never answer a reason with a bare repeat of the payment ask; each ask must fit what they told you.",
+    "b121": "Your first job is to understand why it has not been paid. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Note their reason in a few words and build on it. If they gave no reason, ask once, simply, what got in the way (\"क्या दिक्कत आ गई थी?\") before demanding payment today. Never answer a reason with a bare repeat of the payment ask; each ask must fit what they told you.",
+    "npa": "Your first job is to understand why it has not been paid. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Record their reason in a few words and build on it. If they gave no reason, ask once, simply, what got in the way (\"क्या दिक्कत आ गई थी?\") before insisting on payment today. Never answer a reason with a bare repeat of the payment ask; each ask must fit what they told you."
+  }
 }
