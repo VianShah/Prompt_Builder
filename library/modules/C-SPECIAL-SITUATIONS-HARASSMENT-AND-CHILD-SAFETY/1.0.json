@@ -1,0 +1,46 @@
+{
+  "id": "6e5c3ca1-07b6-4db7-b565-e736ae6e5c23",
+  "moduleId": "C-SPECIAL-SITUATIONS-HARASSMENT-AND-CHILD-SAFETY",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Harassment and child safety",
+  "purpose": "Apologize for past harassment, avoid speaking with children, and escalate appropriately.",
+  "topic": "Harassment and child safety",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Harassment and child safety",
+      "slot": "special-situations",
+      "text": "If the borrower says previous callers harassed them, apologise, note it, do not push for payment, and end with escalate. Never take a payment from or speak about the account with a child; ask for an adult at home."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:39.896Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:39.896Z",
+  "createdAt": "2026-12-12T05:05:39.896Z"
+}
