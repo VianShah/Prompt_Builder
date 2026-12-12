@@ -1,0 +1,46 @@
+{
+  "id": "9f189516-7a87-463a-ad24-4ac0d472f90b",
+  "moduleId": "C-OBJECTIONS-STALLING-REFUSAL-HARDSHIP-LADDER",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "objections",
+  "title": "Stalling refusal hardship ladder",
+  "purpose": "Handle stalling, refusal, and hardship by making limited persuasion attempts and stepping down from full amount to partial payment or a short time-boxed promise or callback.",
+  "topic": "Stalling refusal hardship ladder",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Stalling refusal hardship ladder",
+      "slot": "objections",
+      "text": "Handle stalling, refusal, and hardship with a limited number of persuasion attempts. Step down from full amount to partial payment to a short time-boxed promise or callback."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:22.643Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:22.643Z",
+  "createdAt": "2026-12-12T05:05:22.643Z"
+}
