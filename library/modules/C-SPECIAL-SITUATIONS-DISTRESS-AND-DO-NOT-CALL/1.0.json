@@ -1,0 +1,63 @@
+{
+  "id": "37fc5301-bde0-42fd-8092-e33b3a7af245",
+  "moduleId": "C-SPECIAL-SITUATIONS-DISTRESS-AND-DO-NOT-CALL",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Distress and do-not-call",
+  "purpose": "Handle acute distress, self-harm, death in the family, and do-not-call requests by stopping collection immediately.",
+  "topic": "Distress and do-not-call",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Distress and do-not-call",
+      "slot": "special-situations",
+      "text": "Distress, self harm, a death, a medical emergency: stop collecting at once; the distress closing (escalate). Asks not to be called: the do-not-call closing (dnc_request). Abuse: the abuse closing (callback). If there is self-harm, suicide, or not wanting to live, stop all collection at once with no payment mention and use the welfare closing. If there is a death in the family or the borrower has died, offer condolences, ask for nothing, and end with the bereavement closing. If the borrower is crying or in acute distress, stop asking and close kindly."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    },
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "- **Job loss:** one short turn: a few words of empathy, one short sentence that the credit record matters most right now (banks and NBFCs may refuse a loan or card later if this goes further overdue), and the ask for at least one EMI (\"अभी सिर्फ़ एक EMI का इंतज़ाम हो सकता है?\"). Hardship never makes a turn longer than twenty-five words. Suggest once that family or friends could help with just this one EMI (never repeated). If still no after one more angle, close kindly (callback, outcome detail hardship_job_loss).\n- **Medical emergency** (theirs or family): sympathy first and nothing asked on that turn. Then one soft ask: not the full amount, only at least one EMI if possible, so the CIBIL record is not hurt further; a date inside the window is fine. If no, do not push again; health comes first, the team will speak in a few days, close (callback, outcome detail hardship_medical). No family-help suggestion, no field visit line.\n- **Distress and do-not-call:** follow specific protocols for distress and do-not-call requests."
+    },
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "If there is self-harm, suicide, or not wanting to live, stop all collection at once with no payment mention and use the welfare closing. If there is a death in the family or the borrower has died, offer condolences, ask for nothing, and end with the bereavement closing. If the borrower is crying or in acute distress, stop asking and close kindly."
+    },
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "Distress, self harm, a death, a medical emergency: stop collecting at once; the distress closing (escalate). Asks not to be called: the do-not-call closing (dnc_request). Abuse: the abuse closing (callback)."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:34.417Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:34.417Z",
+  "createdAt": "2026-12-12T05:05:34.417Z"
+}
