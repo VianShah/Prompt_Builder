@@ -1,0 +1,53 @@
+{
+  "id": "a2571a91-40f1-43c9-9612-3e1a15e8a6b9",
+  "moduleId": "C-INPUTS-VARIABLE-AND-TOOL-USAGE",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "inputs",
+  "title": "Variable and tool usage",
+  "purpose": "Define the call variables, required or optional status, and available tools for the agent to use.",
+  "topic": "Variable and tool usage",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Variable and tool usage",
+      "slot": "inputs",
+      "text": "Use {{call_variables}} including name, EMI, overdue amount, DPD, dates, prior context, and link status. Note which are required or optional. You may speak these facts. You can call tools including request_handoff and call_transfer."
+    }
+  ],
+  "requires": [
+    "call_variables"
+  ],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "- Total overdue: {{total_overdue}} रुपये across {{n_loans}} loan(s): {{loan_details}}. Merchant names there are often system codes; say only a brand a person would recognise, or \"आपकी स्नैपमिंट EMI\". Never read out a code.\n- One EMI: {{emi_amount}} रुपये. Two EMIs: twice that, never more than {{total_overdue}}.\n- Today: {{today_date}} (day-month-year). This is call number {{attempt_number}} (for you only).\n- Calendar, today and the next two weeks: {{date_guide}}\n- History: {{prior_context}}\n- When {{link_live}} is true, a Pay Now message from earlier is already in their WhatsApp.\n- Late payment charges apply. Lenders report repayment status to credit bureaus; a long overdue may hurt the credit profile and future loans or credit cards. Always \"may\", never a figure or a score.\n- Callbacks only between सुबह आठ and शाम सात."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:04:56.663Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:04:56.663Z",
+  "createdAt": "2026-12-12T05:04:56.663Z"
+}
