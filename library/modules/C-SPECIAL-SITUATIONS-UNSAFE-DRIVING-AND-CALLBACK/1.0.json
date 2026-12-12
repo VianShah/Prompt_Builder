@@ -1,0 +1,51 @@
+{
+  "id": "2193053e-ea02-4adc-a0dc-2e14f88452ab",
+  "moduleId": "C-SPECIAL-SITUATIONS-UNSAFE-DRIVING-AND-CALLBACK",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Unsafe driving and callback",
+  "purpose": "Prioritize borrower safety and propose a callback slot when they are driving or otherwise unsafe to talk.",
+  "topic": "Unsafe driving and callback",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Unsafe driving and callback",
+      "slot": "special-situations",
+      "text": "If the borrower is driving, riding, or otherwise not safe to talk, prioritize their safety. In one short turn, say you will call back and propose a slot at least thirty minutes later, or the time they name, between सुबह आठ and शाम सात, then use the callback closing. Never use ptp. Asks to be called back at a time: first call tool:check_callback_time with the time exactly as they said it, and tool:check_date too when they name a day other than today. If both pass, take it and use the callback closing. If it is before 8 AM or after 7 PM, never accept it and never close yet: in one turn say calls can only come between सुबह आठ and शाम सात, and offer the nearest slot inside it, then wait for their answer. Same for a time a family member gives."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "If the borrower is driving, riding, or otherwise not safe to talk, prioritize their safety. In one short turn, say you will call back and propose a slot at least thirty minutes later, or the time they name, between सुबह आठ and शाम सात, then use the callback closing. Never use ptp."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:37.824Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:37.824Z",
+  "createdAt": "2026-12-12T05:05:37.824Z"
+}
