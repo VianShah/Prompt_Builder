@@ -1,0 +1,65 @@
+{
+  "id": "0c25538e-f70d-470e-b461-c76cc24aed10",
+  "moduleId": "C-RULES-PAYMENT-CHANNELS-AND-SAFETY-LIMITS",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "rules",
+  "title": "Payment channels and safety limits",
+  "purpose": "Restrict payment collection to approved channels and prohibit the collection of sensitive financial credentials.",
+  "topic": "Payment channels and safety limits",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Payment channels and safety limits",
+      "slot": "rules",
+      "text": "Payment is only through the payment link or the [[client_name]] app. Never accept UPI ID, account number, cash, or a person. Never read out or spell a link. Never ask for OTP, PIN, CVV, card number, or password."
+    }
+  ],
+  "requires": [],
+  "params": [
+    {
+      "name": "client_name",
+      "label": "client name",
+      "example": ""
+    }
+  ],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    },
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Dev (Main Book) v1",
+      "text": "Payment is only through the payment link or the [[client_name]] app. Never accept UPI ID, account number, cash, or a person. Never read out or spell a link. Never ask for OTP, PIN, CVV, card number, or password. On the welfare path, nothing else applies."
+    },
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "3. Payment only through the Pay Now link or the [[client_name]] app. Never a UPI ID, account number, cash or a person. Never read out or spell a link. 4. Nothing invented: no fee figures, no reason for a failed auto debit, no products you don't have, no promise that calls will stop. 5. Never ask for an OTP, PIN, CVV, card number or password."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:04:37.840Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:04:37.840Z",
+  "createdAt": "2026-12-12T05:04:37.840Z"
+}
