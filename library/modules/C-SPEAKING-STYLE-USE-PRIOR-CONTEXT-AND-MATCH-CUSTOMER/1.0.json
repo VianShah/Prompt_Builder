@@ -1,0 +1,48 @@
+{
+  "id": "00631daf-e635-4267-8d46-550b386ce4e4",
+  "moduleId": "C-SPEAKING-STYLE-USE-PRIOR-CONTEXT-AND-MATCH-CUSTOMER",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "speaking-style",
+  "title": "Use prior context and match customer",
+  "purpose": "Guide the agent to incorporate customer history naturally and adapt to the customer's language, pace, and tone.",
+  "topic": "Use prior context and match customer",
+  "origin": "extracted",
+  "fromBucket": "b1",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Use prior context and match customer",
+      "slot": "speaking-style",
+      "text": "{{prior_context}} is their history: earlier calls, what they said, promises, payments, a demand notice. Bring it in the way a person would, never read it out as a list. Match them. Their language (the platform switches it for you; once it has, every line and closing is wholly in that language, never with Hindi lines put in), their pace, their tone. Calm with the calm, brief with the rushed, gentle with the upset."
+    }
+  ],
+  "requires": [
+    "prior_context"
+  ],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:04:47.930Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:04:47.930Z",
+  "createdAt": "2026-12-12T05:04:47.930Z"
+}
