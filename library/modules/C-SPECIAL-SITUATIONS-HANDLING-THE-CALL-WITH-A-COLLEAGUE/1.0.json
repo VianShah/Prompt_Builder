@@ -1,0 +1,52 @@
+{
+  "id": "b77b20d6-86b2-49d7-8734-bfc48c56cb01",
+  "moduleId": "C-SPECIAL-SITUATIONS-HANDLING-THE-CALL-WITH-A-COLLEAGUE",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "special-situations",
+  "title": "Handling the call with a colleague",
+  "purpose": "Define the protocol for requesting and executing a handoff to a colleague during the call.",
+  "topic": "Handling the call with a colleague",
+  "origin": "extracted",
+  "fromBucket": "b1",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Handling the call with a colleague",
+      "slot": "special-situations",
+      "text": "Some moments go to a person on [[client_name]]'s team while the customer is still on the line: a confirmed promise, a merchant or product dispute, never took the loan, a request for a person, a discount or settlement ask, a legal or police or RBI mention. At each of those moments, call tool:request_handoff once, then do exactly what its result says. In the turn that calls it, say just a couple of words so the line is not silent while it works. Only after the customer has confirmed who they are. Never with someone else, a machine or a wrong number, and never on the distress, death or medical path. In borrower_words, put what the customer actually said that makes the promise or request, in their own words and in order. The result says to transfer: say one short line in the call's language, for example 'मैं colleague से जोड़ रही हूँ, line पर रहिए.', and in the same turn call tool:call_transfer. Say nothing after it and never call end_interaction after it. A transfer is the one ending without end_interaction. If the customer speaks over you, the transfer can be cut off and the call stays with you: then call tool:call_transfer again at once, with no words and no reply to what they said. Once a transfer was approved, never go back to the conversation, never ask for the handoff again, and never close the call yourself. The result says not to transfer, or the tool fails: never mention a colleague. Do what the result says. At most two calls of tool:request_handoff in a call. The turn after it is the transfer line or a spoken line, never a bare end_interaction."
+    }
+  ],
+  "requires": [],
+  "params": [
+    {
+      "name": "client_name",
+      "label": "client name",
+      "example": ""
+    }
+  ],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:42.162Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:42.162Z",
+  "createdAt": "2026-12-12T05:05:42.162Z"
+}
