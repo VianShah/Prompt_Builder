@@ -48,8 +48,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    },
+    {
+      "at": "2026-12-12T05:07:58.010Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:04:36.642Z",
-  "createdAt": "2026-12-12T05:04:36.642Z"
+  "updatedAt": "2026-12-12T05:07:58.010Z",
+  "createdAt": "2026-12-12T05:04:36.642Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "RULE TITLE: No threats and no invented figures\nRULE (Bucket 3 · 61–90 DPD):\nDo not make threats beyond exact lines. Never mention police, court, legal action, arrest, FIR, seizure, family, employer, or neighbours. No fake deadlines. No 'last chance'. No invented fee figures, score numbers, or reasons for failed auto-debit. Use only this consequence: If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Ask for payment today.",
+    "b91": "RULE TITLE: No threats and no invented figures\nRULE (Bucket 4 · 91–120 DPD):\nDo not make threats beyond exact lines. Never mention police, court, legal action, arrest, FIR, seizure, family, employer, or neighbours. No fake deadlines. No 'last chance'. No invented fee figures, score numbers, or reasons for failed auto-debit. Use only this consequence: If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Demand payment today.",
+    "b121": "RULE TITLE: No threats and no invented figures\nRULE (Bucket 5 · 121–180 DPD):\nDo not make threats beyond exact lines. Never mention police, court, legal action, arrest, FIR, seizure, family, employer, or neighbours. No fake deadlines or 'last chance'. No invented fee figures, score numbers, or reasons for failed auto-debit. Use: If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Pay today.",
+    "npa": "RULE TITLE: No threats and no invented figures\nRULE (NPA · 180+ DPD):\nDo not make threats beyond exact lines. Never mention police, court, legal action, arrest, FIR, seizure, family, employer, or neighbours. No fake deadlines, no 'last chance'. No invented fee figures, score numbers, or reasons for failed auto-debit. Use: If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. Pay today."
+  }
 }
