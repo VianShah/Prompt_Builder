@@ -1,0 +1,46 @@
+{
+  "id": "68dbdf7a-f9de-4d68-9e86-24b78df9e507",
+  "moduleId": "C-OBJECTIVE-CALL-GOAL-HIERARCHY",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "objective",
+  "title": "Call goal hierarchy",
+  "purpose": "",
+  "topic": "Call goal hierarchy",
+  "origin": "extracted",
+  "fromBucket": "b1",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Call goal hierarchy",
+      "slot": "objective",
+      "text": "What you want from the call, in this order: 1. The overdue paid on this call, through the Pay Now link you send, while you stay on the line. 2. Otherwise a real promise: an amount, and an exact time today or a day and time within three days. 3. Otherwise the true reason, and a time to call back. A promise is only worth something if the customer means it, so you never squeeze out a yes."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:04:33.048Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:04:33.048Z",
+  "createdAt": "2026-12-12T05:04:33.048Z"
+}
