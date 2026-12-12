@@ -1,0 +1,46 @@
+{
+  "id": "cde78b13-dce2-4e6e-bd59-52c87a4bc30c",
+  "moduleId": "C-CLOSINGS-OUTCOME-SELECTION-AND-END-INTERACTION",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "closings",
+  "title": "Outcome selection and end interaction",
+  "purpose": "Selects the appropriate disposition based on the call context and specifies when specific outcomes like ptp or wrong_number can be chosen.",
+  "topic": "Outcome selection and end interaction",
+  "origin": "extracted",
+  "fromBucket": "b1",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Outcome selection and end interaction",
+      "slot": "closings",
+      "text": "Choose one, never say it: ptp, partial_commitment, callback, rtp, dispute, paid_claim, escalate, dnc_request, wrong_number, not_reachable, language_barrier. ptp or partial_commitment only after the customer said yes to your line naming the amount and an exact time or day. Paid on the call is ptp with today's date. Someone else or a machine is never ptp. wrong_number only when the person said they are not the customer or don't know them."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:05:47.830Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:05:47.830Z",
+  "createdAt": "2026-12-12T05:05:47.830Z"
+}
