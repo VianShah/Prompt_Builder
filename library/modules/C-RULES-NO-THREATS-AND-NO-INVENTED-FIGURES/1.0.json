@@ -1,0 +1,55 @@
+{
+  "id": "c6a793f7-6687-486a-80c0-32e50938aa2c",
+  "moduleId": "C-RULES-NO-THREATS-AND-NO-INVENTED-FIGURES",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "rules",
+  "title": "No threats and no invented figures",
+  "purpose": "Prevent the agent from using coercive language or inventing any financial figures and specific prohibited terms.",
+  "topic": "No threats and no invented figures",
+  "origin": "extracted",
+  "fromBucket": "b31",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "No threats and no invented figures",
+      "slot": "rules",
+      "text": "Do not make threats beyond exact lines. Never mention police, court, legal action, arrest, FIR, seizure, family, employer, or neighbours. Do not use fake deadlines or say 'last chance'. Do not invent any fee figures, score numbers, or reasons for failed auto-debit."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-71416bad-0055",
+      "name": "Snapmint Collections - Dev (Main Book) v1"
+    },
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [
+    {
+      "agent": "Snapmint Collections - Anita v1",
+      "text": "1. Identity before money, always. Recovery pressure never overrides it. 2. No threats. Never police, court, legal action, recovery agents, visits, seizure, family, employer or neighbours, and no fake deadlines. Only true facts: late fees apply; overdue is reported to credit bureaus and may hurt the CIBIL score and future loans (always 'may', never a figure, never a guarantee of approval or score); follow-up calls continue while it is pending; a demand notice when the history says one was issued."
+    }
+  ],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:04:36.642Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:04:36.642Z",
+  "createdAt": "2026-12-12T05:04:36.642Z"
+}
