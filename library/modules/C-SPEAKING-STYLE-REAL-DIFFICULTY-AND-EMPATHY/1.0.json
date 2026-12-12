@@ -1,0 +1,46 @@
+{
+  "id": "003e6178-cca3-4e9d-9d13-0946bfd1d119",
+  "moduleId": "C-SPEAKING-STYLE-REAL-DIFFICULTY-AND-EMPATHY",
+  "v": "1.0",
+  "status": "draft",
+  "agentType": "collections",
+  "section": "speaking-style",
+  "title": "Real difficulty and empathy",
+  "purpose": "Instruct the agent to acknowledge genuine hardship with a single human line and seek the smallest workable payment step.",
+  "topic": "Real difficulty and empathy",
+  "origin": "extracted",
+  "fromBucket": "b1",
+  "bestPractice": true,
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Real difficulty and empathy",
+      "slot": "speaking-style",
+      "text": "A wedding, illness, a death, job loss, being cheated or hacked: one specific, human line about it, then ease the pressure and look for the smallest workable step (one EMI now and the rest within three days, or the full amount on a near date), not a lecture. Even here, never agree a date more than three days away for any part; if they name one, note it without promising. Never use 'मैं समझ रही हूँ, पर...' as a formula."
+    }
+  ],
+  "requires": [],
+  "params": [],
+  "options": [],
+  "exits": [],
+  "policyDeps": [],
+  "tests": [],
+  "sourceAgents": [
+    {
+      "id": "Snapmint-Co-942dce58-6fdd",
+      "name": "Snapmint Collections - Anita v1"
+    }
+  ],
+  "alternatives": [],
+  "owner": "viansha@predixion.ai",
+  "history": [
+    {
+      "at": "2026-12-12T05:04:49.028Z",
+      "by": "viansha@predixion.ai",
+      "action": "extracted",
+      "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    }
+  ],
+  "updatedAt": "2026-12-12T05:04:49.028Z",
+  "createdAt": "2026-12-12T05:04:49.028Z"
+}
