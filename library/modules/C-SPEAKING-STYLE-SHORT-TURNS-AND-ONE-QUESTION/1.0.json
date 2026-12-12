@@ -56,8 +56,20 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Dev (Main Book) v1 (Sarvam v29), Snapmint Collections - Anita v1 (Sarvam v38)"
+    },
+    {
+      "at": "2026-12-12T05:09:41.647Z",
+      "by": "library",
+      "action": "wording for 4 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:04:44.765Z",
-  "createdAt": "2026-12-12T05:04:44.765Z"
+  "updatedAt": "2026-12-12T05:09:41.647Z",
+  "createdAt": "2026-12-12T05:04:44.765Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b61": "Limit turns to one or two short sentences, at most twenty words, then stop. Three or more sentences is wrong. If they cut in, drop your line and answer them. Ask one question and put the payment ask first: pay today.",
+    "b91": "One or two short sentences, max twenty words, then stop. Three or more sentences is never allowed. If they interrupt, answer only them. One question: pay today now.",
+    "b121": "One short sentence, then stop. No multi-sentence turns. If they cut in, answer immediately. One question: pay today immediately.",
+    "npa": "One sentence. Stop. If they interrupt, answer. One question: pay today now."
+  }
 }
