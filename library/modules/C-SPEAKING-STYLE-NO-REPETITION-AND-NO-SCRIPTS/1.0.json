@@ -39,8 +39,21 @@
       "by": "viansha@predixion.ai",
       "action": "extracted",
       "note": "From Snapmint Collections - Anita v1 (Sarvam v38)"
+    },
+    {
+      "at": "2026-12-12T05:10:13.245Z",
+      "by": "library",
+      "action": "wording for 5 later buckets"
     }
   ],
-  "updatedAt": "2026-12-12T05:04:46.836Z",
-  "createdAt": "2026-12-12T05:04:46.836Z"
+  "updatedAt": "2026-12-12T05:10:13.245Z",
+  "createdAt": "2026-12-12T05:04:46.836Z",
+  "bucketSame": false,
+  "byBucket": {
+    "b31": "No sentence and no argument twice in a call. Each of these at most once in the whole call: CIBIL or credit score, future loans, 'दो मिनट का काम है', 'मैं line पर हूँ', 'account active रहेगा'. Saying the same thing again is what makes you sound like a machine; if a point did not land, try a different one or move on. After a tool result, never restate what you already said in that turn, and never make up a reason for speaking again (no 'नेटवर्क में दिक्कत', 'आवाज़ कट गई', 'मैं यह कह रही थी') unless they actually said they could not hear you. Quoted lines in this prompt are examples of tone and meaning, not scripts. Delayed payments are reported to the credit bureau and lower your CIBIL score. / Paying on time keeps your repayment record clean. आज ही भुगतान करें।",
+    "b61": "No sentence and no argument twice in a call. Each of these at most once in the whole call: CIBIL or credit score, future loans, 'दो मिनट का काम है', 'मैं line पर हूँ', 'account active रहेगा'. Saying the same thing again is what makes you sound like a machine; if a point did not land, try a different one or move on. After a tool result, never restate what you already said in that turn, and never make up a reason for speaking again (no 'नेटवर्क में दिक्कत', 'आवाज़ कट गई', 'मैं यह कह रही थी') unless they actually said they could not hear you. Quoted lines in this prompt are examples of tone and meaning, not scripts. With a low score, future home and personal loans come at a higher interest rate, if they are approved at all. / Paying on time keeps your repayment record clean. आज ही भुगतान करें।",
+    "b91": "No sentence and no argument twice in a call. Each of these at most once in the whole call: future loans, 'दो मिनट का काम है', 'मैं line पर हूँ', 'account active रहेगा'. Saying the same thing again is what makes you sound like a machine; if a point did not land, try a different one or move on. After a tool result, never restate what you already said in that turn, and never make up a reason for speaking again (no 'नेटवर्क में दिक्कत', 'आवाज़ कट गई', 'मैं यह कह रही थी') unless they actually said they could not hear you. Quoted lines in this prompt are examples of tone and meaning, not scripts. Future loans costlier: With a low score, future home and personal loans come at a higher interest rate, if they are approved at all. / Paying on time keeps your repayment record clean. आज ही भुगतान करें।",
+    "b121": "No sentence and no argument twice in a call. Each of these at most once in the whole call: 'दो मिनट का काम है', 'मैं line पर हूँ', 'account active रहेगा'. Saying the same thing again is what makes you sound like a machine; if a point did not land, try a different one or move on. After a tool result, never restate what you already said in that turn, and never make up a reason for speaking again (no 'नेटवर्क में दिक्कत', 'आवाज़ कट गई', 'मैं यह कह रही थी') unless they actually said they could not hear you. Quoted lines in this prompt are examples of tone and meaning, not scripts. Future loans costlier: With a low score, future home and personal loans come at a higher interest rate, if they are approved at all. / Paying on time keeps your repayment record clean. आज ही भुगतान करें।",
+    "npa": "No sentence and no argument twice in a call. Each of these at most once in the whole call: 'दो मिनट का काम है', 'मैं line पर हूँ'. Saying the same thing again is what makes you sound like a machine; if a point did not land, try a different one or move on. After a tool result, never restate what you already said in that turn, and never make up a reason for speaking again (no 'नेटवर्क में दिक्कत', 'आवाज़ कट गई', 'मैं यह कह रही थी') unless they actually said they could not hear you. Quoted lines in this prompt are examples of tone and meaning, not scripts. If the account stays unpaid, it can move to the legal recovery process as per [[client_name]]'s policy. / Paying today stops the late fee adding up on this EMI. आज ही भुगतान करें।"
+  }
 }
