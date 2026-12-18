@@ -31,6 +31,8 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 // no-cache: browsers re-check the scripts on every load, so an update shows up without a hard refresh.
 const fresh = { setHeaders: res => res.set('Cache-Control', 'no-cache') };
 app.use('/shared', express.static(path.join(__dirname, '..', 'shared'), fresh));
+// New front end (VOIZ design), served beside the old one until it replaces it.
+app.use('/v2', express.static(path.join(__dirname, '..', 'web'), fresh));
 app.use(express.static(path.join(__dirname, '..', 'public'), fresh));
 
 db.init().then(() => {

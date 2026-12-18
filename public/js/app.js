@@ -264,6 +264,9 @@ function render() {
 }
 async function go() {
   const r = route();
+  // Deep links from the new front end: #improve?prompt=ID or #improve?agent=ID (optional &tab=).
+  const q = new URLSearchParams(location.hash.split("?")[1] || "");
+  if (r === "improve" && (q.get("prompt") || q.get("agent"))) { if (q.get("agent")) { R.agentId = q.get("agent"); R.curId = null; } else { R.curId = q.get("prompt"); R.agentId = null; } R.tab = q.get("tab") || "prompt"; R.editText = null; R.call = null; history.replaceState(null, "", "#improve"); }
   if (ROUTES[r].load) { $("#app").innerHTML = `<div class="loading">Loading…</div>`; try { await ROUTES[r].load(); } catch (e) { $("#app").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; } }
   render(); window.scrollTo(0, 0);
 }

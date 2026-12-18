@@ -9,6 +9,16 @@ A web app, run as its own Render service, for improving the collections voice ag
 - **Take it live.** **Push and go live** writes only the changed passages into the agent through Sarvam's MCP server (dry run first) and commits a new Sarvam version. Push to the UAT agent first if one is linked. **Roll back** commits an older version's prompt again as a new Sarvam version.
 - **Create** agents by cloning, or from the block and module library.
 
+## New front end (preview at /v2/)
+
+A new, simpler front end is being built in `web/` and served at `/v2/` beside the classic one at `/`. It follows the VOIZ design system: black buttons, one blue accent (#0e5fa6), Instrument Sans and JetBrains Mono (bundled in `web/fonts/`, SIL Open Font License), light theme only. It is plain HTML, ES modules and CSS with no build step, and uses the same API and sign-in.
+
+- **Start**: two choices, Improve an agent or Create an agent, plus recent agents.
+- **Create an agent**: Client, Source, Resources, Knowledge base and tools, Review. Source is a working agent (ranked in plain code: best practice, same bucket, shared words) or from scratch with standard questions. Approved best sections replace the source's version of that section. Review is a stack of yes/no cards with the evidence for each; compliance cards are never accepted in bulk. Saving creates a draft and opens it in the classic agent page.
+- **Tools**: knowledge base query, end call, voicemail and call screener, transfer to a person and log disposition are written into the prompt as instructions. Setting them on the Sarvam agent itself comes next.
+- **AI is used only** to tailor sections to the client, to write a first draft from scratch, and to read documents into knowledge base facts. With no AI model everything still works by hand.
+- Improve, Library, Built-in blocks and How it works open the classic screens for now. The classic view accepts deep links: `/#improve?prompt=ID` or `/#improve?agent=ID`, with an optional `&tab=`.
+
 ## How it connects
 
 ```
