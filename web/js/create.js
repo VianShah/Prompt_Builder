@@ -14,7 +14,7 @@ let LIB = null, busy = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (_) { toast("Too large to keep in the browser. Finish this agent before leaving the page."); } };
 export function resetCreate() { if (C.props && !confirm("Start a new agent? The one in progress is cleared.")) return; C = fresh(); save(); }
 
-// BUCKETS, PERSONAS, LANGS, PRODUCTS and personaForBucket are globals from /shared/blocks.js (classic script).
+// BUCKETS, PERSONAS, LANGS, PRODUCTS and personaForBucket are globals from /shared/blocks.js (a plain script, not a module).
 /* global BUCKETS, PERSONAS, LANGS, PRODUCTS, personaForBucket */
 const persona = i => i.type === "sales" ? "" : (i.persona || personaForBucket(i.bucket || "b1"));
 const info = () => ({ ...C.info, persona: persona(C.info) });

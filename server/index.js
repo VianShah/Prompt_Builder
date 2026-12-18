@@ -31,12 +31,8 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 // no-cache: browsers re-check the scripts on every load, so an update shows up without a hard refresh.
 const fresh = { setHeaders: res => res.set('Cache-Control', 'no-cache') };
 app.use('/shared', express.static(path.join(__dirname, '..', 'shared'), fresh));
-// New front end (VOIZ design), served beside the old one until it replaces it.
-app.use('/v2', express.static(path.join(__dirname, '..', 'web'), fresh));
-// The new front end is the home page; the classic one stays at /classic while it is still needed.
-app.get('/', (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'web', 'index.html')); });
-app.get('/classic', (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'index.html')); });
-app.use(express.static(path.join(__dirname, '..', 'public'), { ...fresh, index: false }));
+// The front end (web/): plain HTML, ES modules and CSS, no build step.
+app.use(express.static(path.join(__dirname, '..', 'web'), fresh));
 
 db.init().then(() => {
   if (!config.users.length) console.warn('[auth] BUILDER_USERS is empty: nobody can sign in. See .env.example.');

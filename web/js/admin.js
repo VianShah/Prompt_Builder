@@ -1,4 +1,4 @@
-// The last screens moved from the classic view: Sarvam connection and agent import (Settings),
+// Admin screens: Sarvam connection and agent import (Settings),
 // agent settings (agent page), the library structure (Library), and Optimize / knowledge-base
 // tidy-up (Prompt tab). AI is used only by Optimize, tidy-up and "Suggest from agents".
 import { esc, api, icon, badge, alertBox, toast } from "./ui.js";

@@ -11,10 +11,10 @@ A web app, run as its own Render service, for improving the collections voice ag
 
 ## Front end
 
-The front end in `web/` is the home page (`/`). The classic front end in `public/` stays at `/classic` as a fallback. It follows the VOIZ design system: black buttons, one blue accent (#0e5fa6), Instrument Sans and JetBrains Mono (bundled in `web/fonts/`, SIL Open Font License), light theme only. It is plain HTML, ES modules and CSS with no build step, and uses the same API and sign-in.
+The front end is in `web/` and served at `/`. It follows the VOIZ design system: black buttons, one blue accent (#0e5fa6), Instrument Sans and JetBrains Mono (bundled in `web/fonts/`, SIL Open Font License), light theme only. It is plain HTML, ES modules and CSS with no build step, and uses the same API and sign-in.
 
 - **Start**: two choices, Improve an agent or Create an agent, plus recent agents.
-- **Create an agent**: Client, Source, Resources, Knowledge base and tools, Review. Source is a working agent (ranked in plain code: best practice, same bucket, shared words) or from scratch with standard questions. Approved best sections replace the source's version of that section. Review is a stack of yes/no cards with the evidence for each; compliance cards are never accepted in bulk. Saving creates a draft and opens it in the classic agent page.
+- **Create an agent**: Client, Source, Resources, Knowledge base and tools, Review. Source is a working agent (ranked in plain code: best practice, same bucket, shared words) or from scratch with standard questions. Approved best sections replace the source's version of that section. Review is a stack of yes/no cards with the evidence for each; compliance cards are never accepted in bulk. Saving creates a draft and opens its agent page.
 - **Tools**: knowledge base query, end call, voicemail and call screener, transfer to a person and log disposition are written into the prompt as instructions.
 - **Call transcripts** (Resources step) are read by AI when the proposals are built: greeting, introduction, phrases, negotiation and objection handling, each marked as what worked or what didn't, with a short quote. Phone numbers, emails, PAN and links are masked in code before anything is sent (`maskTranscript` in `server/lib/libraryTasks.js`), and customer names become `{{customer_name}}`. Any proposal with coercive wording (police, legal action, telling the employer or family...) is flagged for an RBI Fair Practices Code check and is never accepted in bulk.
 - **Sarvam tools** (Agents menu): sets tools on an agent's linked UAT agent only. The editable fields are read from Sarvam's own `configure_agent` schema (nothing is guessed), every change is a dry run first, and nothing is committed from here. Only approvers and admins can write.
@@ -25,7 +25,6 @@ The front end in `web/` is the home page (`/`). The classic front end in `public
 - **Agent page, Settings tab**: link the prompt to its Sarvam agent; UAT agent, kind, bucket, best practice and template; voice, pace, pitch, languages and variables (saved as a new draft version).
 - **Prompt tab**: Tighten the wording (AI suggests changes, you pick) and Add knowledge base and tidy up (AI rewrites once with the saved facts and FAQs; review before saving).
 - **Library**: review, change and confirm the structure (sections in order), or have AI suggest it from the ticked agents.
-- Every screen is now in the new front end. The classic one stays at `/classic` until it is removed. The classic view accepts deep links: `/classic#improve?prompt=ID` or `/#improve?agent=ID`, with an optional `&tab=`.
 
 ## How it connects
 
@@ -172,7 +171,7 @@ server/
 shared/
   blocks.js           Built-in blocks, presets, layers (used by server and browser)
   promptcore.js       Assembly, markdown, validation, diff, feedback and import heuristics
-public/               index.html, css/app.css, js/app.js
+web/                  index.html, css/app.css, fonts/, js/ (app, create, improve, calls, versions, reference, admin, ui)
 scripts/              import-local-data.js, export-sarvam-token.js
 ```
 

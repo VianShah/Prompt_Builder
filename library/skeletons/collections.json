@@ -78,6 +78,14 @@
       "kb": false
     },
     {
+      "id": "payment-links-2-2",
+      "title": "Payment links",
+      "mandatory": false,
+      "desc": "",
+      "aliases": [],
+      "kb": false
+    },
+    {
       "id": "closing",
       "title": "Closing",
       "mandatory": true,
@@ -88,7 +96,7 @@
   ],
   "derivedFrom": [],
   "confirmedBy": "admin@example.com",
-  "confirmedAt": "2026-12-18T15:46:18.656Z",
+  "confirmedAt": "2026-12-18T15:55:31.982Z",
   "history": [
     {
       "at": "2026-12-18T15:46:02.623Z",
@@ -99,9 +107,14 @@
       "at": "2026-12-18T15:46:18.656Z",
       "by": "admin@example.com",
       "action": "updated"
+    },
+    {
+      "at": "2026-12-18T15:55:31.982Z",
+      "by": "admin@example.com",
+      "action": "updated"
     }
   ],
   "_kind": "skeleton",
-  "updatedAt": "2026-12-18T15:46:18.656Z",
-  "createdAt": "2026-12-18T15:46:18.656Z"
+  "updatedAt": "2026-12-18T15:55:31.982Z",
+  "createdAt": "2026-12-18T15:55:31.982Z"
 }

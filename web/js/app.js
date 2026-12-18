@@ -15,22 +15,19 @@ const NAV = [
   ["Reference", [["library", "Library", "book"], ["blocks", "Built-in blocks", "blocks"], ["how", "How it works", "help"]]],
   ["Settings", [["settings", "Settings", "settings"]]],
 ];
-const CLASSIC = {};
 const TITLES = { start: "Start", create: "Create an agent", improve: "Improve an agent", agents: "All agents", tools: "Sarvam tools", settings: "Settings", agent: "Improve an agent", library: "Library", blocks: "Built-in blocks", how: "How it works" };
 export const route = () => { const r = location.hash.replace(/^#\/?/, "").split("?")[0]; return TITLES[r] ? r : "start"; };
 export const aiOn = () => !!(S.health && S.health.llm && S.health.llm.length);
 
 function shell(inner) {
   const r = route(), u = S.me || {};
-  const nav = NAV.map(([g, items]) => `<div class="nav-group"><div class="nav-label">${g}</div>${items.map(([id, t, ic]) => CLASSIC[id]
-    ? `<a href="${CLASSIC[id]}" title="${t} (classic view)">${icon(ic)}<span>${t}</span></a>`
-    : `<a href="#/${id}" title="${t}" ${r === id ? 'aria-current="page"' : ""}>${icon(ic)}<span>${t}</span></a>`).join("")}</div>`).join("");
+  const nav = NAV.map(([g, items]) => `<div class="nav-group"><div class="nav-label">${g}</div>${items.map(([id, t, ic]) => `<a href="#/${id}" title="${t}" ${r === id ? 'aria-current="page"' : ""}>${icon(ic)}<span>${t}</span></a>`).join("")}</div>`).join("");
   return `<div class="shell ${localStorage.pbRail ? "rail" : ""}" id="shell">
   <aside class="side"><a class="logo" href="#/start"><span class="logo-tile">${icon("wand")}</span><span>Prompt Builder</span></a>
    <nav class="nav" aria-label="Main">${nav}</nav>
    <div class="side-foot"><span class="avatar">${esc((u.name || u.email || "?").slice(0, 1).toUpperCase())}</span><div class="who" style="flex:1;min-width:0"><div style="font-weight:500">${esc(u.name || "")}</div><div class="muted sm" style="overflow:hidden;text-overflow:ellipsis">${esc(u.role || "")}</div></div><button class="btn ghost icon-only who" data-act="logout" title="Sign out" aria-label="Sign out">${icon("logout")}</button></div></aside>
   <div class="main"><header class="top"><button class="btn ghost icon-only menu-btn" data-act="menu" aria-label="Open menu">${icon("menu")}</button><button class="btn ghost icon-only rail-btn" data-act="rail" aria-label="Collapse sidebar">${icon("panel")}</button>
-   <div class="crumbs"><span>Prompt Builder</span><span>/</span><b>${TITLES[r]}</b></div><a class="btn ghost s" href="/classic" title="Open the classic view">Classic view</a></header>
+   <div class="crumbs"><span>Prompt Builder</span><span>/</span><b>${TITLES[r]}</b></div></header>
    <main class="content" id="content" tabindex="-1">${aiOffBanner()}${inner}</main></div></div>`;
 }
 const aiOffBanner = () => S.health && !aiOn() ? alertBox("warn", "No AI model is connected. Everything still works: sections are copied with names replaced, and drafts, documents and fixes are done by hand.") : "";
