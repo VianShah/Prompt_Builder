@@ -265,6 +265,6 @@ export const createAct = {
       sourceAgentId: C.source.kind === "agent" ? C.source.agentId : null, kb: { name: C.kb.name, facts: C.kb.facts.filter(f => f.k && f.v), faqs: C.kb.faqs },
       issues: open.length ? [{ t: `${open.length} proposals left unanswered`, d: "They were not added. Add them from the library if needed." }] : [] });
     localStorage.removeItem(KEY); C = fresh();
-    location.href = `/#improve?prompt=${encodeURIComponent(r.promptId)}`;
+    location.hash = `#/agent?prompt=${encodeURIComponent(r.promptId)}`;
   }),
 };
