@@ -4,8 +4,9 @@
 // rules and the prompt is edited by hand.
 import { esc, api, icon, badge, pageHeader, emptyState, alertBox, toast, fmtDate } from "./ui.js";
 import { S, render, run, aiOn } from "./app.js";
+import { callsTab, callsAct, callsInput } from "./calls.js";
 
-const A = { id: null, p: null, fb: null, tab: "fixes", sel: new Set(), input: "note", mistakes: null, edit: null, sv: null };
+export const A = { id: null, p: null, fb: null, tab: "fixes", sel: new Set(), input: "note", mistakes: null, edit: null, sv: null };
 const q = () => new URLSearchParams(location.hash.split("?")[1] || "");
 const latest = () => A.p && A.p.versions[A.p.versions.length - 1];
 const secTitle = (v, id) => (v.titles && v.titles[id]) || id;
@@ -91,18 +92,19 @@ function historyTab() {
 
 export function agentView() {
   if (!A.p) return pageHeader({ title: "Loading…", back: ["#/improve", "All agents to improve"] }) + `<div class="card"><div class="skel" style="width:40%"></div></div>`;
-  const v = latest(), p = A.p.prompt, tabs = [["fixes", "Fixes"], ["prompt", "Prompt"], ["history", "History"]];
+  const v = latest(), p = A.p.prompt, tabs = [["calls", "Calls"], ["fixes", "Fixes"], ["prompt", "Prompt"], ["history", "History"]];
   const openN = (A.fb || []).filter(f => f.status === "mapped" || f.status === "new").length;
   return pageHeader({ title: p.name, back: ["#/improve", "All agents to improve"], desc: A.p.agent ? `Sarvam agent: ${esc(A.p.agent.name)}` : "Not linked to a Sarvam agent yet.",
-    actions: `<a class="btn ghost s" href="/#improve?prompt=${encodeURIComponent(A.id)}&tab=calls">${icon("external")}Calls (classic)</a>` }) +
+  }) +
    (v ? stepper(v) : alertBox("warn", "This agent has no versions yet.")) +
    `<div class="seg" role="tablist" style="margin-bottom:20px">${tabs.map(([id, t]) => `<button role="tab" data-act="a-tab" data-v="${id}" aria-pressed="${A.tab === id}" aria-selected="${A.tab === id}">${t}${id === "fixes" && openN ? ` · ${openN}` : ""}</button>`).join("")}</div>` +
-   (v ? { fixes: fixesTab, prompt: promptTab, history: historyTab }[A.tab]() : "");
+   (v ? { calls: callsTab, fixes: fixesTab, prompt: promptTab, history: historyTab }[A.tab]() : "");
 }
 
 // ---------- Actions ----------
 const vid = () => latest().id;
 export function agentInput(el, e) {
+  if (callsInput(el, e)) return true;
   if (el.dataset.inA === "edit") { A.edit = el.value; return true; }
   if (el.dataset.inA === "greet") { A.greet = el.value; return true; }
   if (el.dataset.actSel === "a-sec" && e.type === "change") { run(el, async () => { await api("PATCH", `/feedback/${el.dataset.id}`, { section: el.value }); await loadAgentPage(); }); return true; }
@@ -110,6 +112,7 @@ export function agentInput(el, e) {
   return false;
 }
 export const agentAct = {
+  ...callsAct,
   "a-tab": el => { A.tab = el.dataset.v; A.edit = null; render(); },
   "a-input": el => { A.input = el.dataset.v; render(); },
   "a-sel": el => { el.checked ? A.sel.add(el.dataset.id) : A.sel.delete(el.dataset.id); render(); },
