@@ -4,6 +4,7 @@
 import { esc, api, icon, badge, alertBox, toast, fmtDate } from "./ui.js";
 import { S, render, run } from "./app.js";
 import { A, loadAgentPage } from "./improve.js";
+import { lostBox, isStale, rebuildButton } from "./extras.js";
 
 const R = { preview: null, allowDraft: false, cmp: null, tests: null, testRun: null, svRun: null };
 const can = act => ({ edit: ["editor", "approver", "admin"], approve: ["approver", "admin"] }[act] || []).includes((S.me || {}).role);
@@ -17,19 +18,19 @@ export function releaseBox(v) {
   const ag = A.p.agent, out = [];
   if (["draft", "pending", "approved", "rejected"].includes(v.status) && ag && ag.uatAgentId && can("edit"))
     out.push(`<div class="row between"><span>${v.uat ? `On UAT: ${esc(v.uat.name)} · Sarvam v${esc(v.uat.sarvamVersion)}` : "Try it on the UAT agent before it goes live."}</span><span class="row"><button class="btn outline s" data-act="r-uat" data-dry="1">Preview UAT push</button></span></div>
-      ${R.preview && R.preview.target === "uat" ? `${R.preview.error ? alertBox("err", esc(R.preview.error)) : `${previewList(R.preview)}<div class="row" style="margin-top:8px"><button class="btn s" data-act="r-uat">Push to ${esc(R.preview.uatName || "UAT")}</button></div>`}` : ""}`);
+      ${R.preview && R.preview.target === "uat" ? `${R.preview.error ? alertBox("err", esc(R.preview.error)) + (isStale(R.preview.error) ? rebuildButton() : "") : `${previewList(R.preview)}<div class="row" style="margin-top:8px"><button class="btn s" data-act="r-uat">Push to ${esc(R.preview.uatName || "UAT")}</button></div>`}` : ""}`);
   if (v.status === "approved" && can("approve")) {
     if (ag && ag.sarvamAppId) out.push(`<div class="row between"><span>Push this version to ${esc(ag.name)} in Sarvam. Only the changed passages are sent, then committed.</span><button class="btn outline s" data-act="r-push" data-dry="1">Preview the push</button></div>
-      ${R.preview && R.preview.target === "live" ? (R.preview.error ? alertBox("err", esc(R.preview.error)) + (R.preview.code === "draft_dirty" ? `<label class="switch"><input type="checkbox" data-in-r="allowDraft" ${R.allowDraft ? "checked" : ""}><span>Also commit Sarvam's uncommitted draft edits</span></label>` : "")
+      ${R.preview && R.preview.target === "live" ? (R.preview.error ? alertBox("err", esc(R.preview.error)) + (isStale(R.preview.error) ? `<div class="row">${rebuildButton()}<span class="muted sm">Moves only this version's own changes onto what Sarvam has now. Fixes pushed since are kept.</span></div>` : "") + (R.preview.code === "draft_dirty" ? `<label class="switch"><input type="checkbox" data-in-r="allowDraft" ${R.allowDraft ? "checked" : ""}><span>Also commit Sarvam's uncommitted draft edits</span></label>` : "")
         : `<p class="muted sm" style="margin:8px 0 0">${R.preview.edits ?? (R.preview.preview || []).length} change${(R.preview.preview || []).length === 1 ? "" : "s"}${R.preview.builtOn ? ` · built on Sarvam v${R.preview.builtOn}` : ""}</p>${previewList(R.preview)}<div class="row" style="margin-top:8px"><button class="btn" data-act="r-push">Push to Sarvam and go live</button></div>`) : ""}`);
     else out.push(`<div class="row between"><span>Not linked to a Sarvam agent. Paste the prompt into Sarvam, commit it, then enter the version number.</span><span class="row"><input type="text" id="r-sv" placeholder="Sarvam version" style="width:140px"><button class="btn s" data-act="r-golive">Mark live</button></span></div>`);
   }
-  return out.length ? `<div class="card stack" style="margin:-8px 0 24px">${out.join("")}</div>` : "";
+  return lostBox(A) + (out.length ? `<div class="card stack" style="margin:-8px 0 24px">${out.join("")}</div>` : "");
 }
 
 // ---------- History, rollback, compare ----------
 function textOf(v) { return (v.order || []).map(s => `## ${(v.titles && v.titles[s]) || s}\n${v.sections[s] || ""}`).join("\n\n"); }
-function diffLines(a, b) {
+export function diffLines(a, b) {
   const x = a.split("\n"), y = b.split("\n"), n = x.length, m = y.length;
   if (n * m > 4e6) return null;
   const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));

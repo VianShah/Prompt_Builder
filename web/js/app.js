@@ -2,6 +2,7 @@
 import { $, esc, api, icon, badge, pageHeader, emptyState, alertBox, dataTable, skeletonRows, toast, fmtDate, inr } from "./ui.js";
 import { createView, createAct, createInput, resetCreate } from "./create.js";
 import { agentView, agentAct, agentInput, loadAgentPage } from "./improve.js";
+import { approvalsView, compareView, backupPanel, loadApprovals } from "./extras.js";
 import { sarvamPanel, sarvamAct, adminInput } from "./admin.js";
 import { libraryView, blocksView, howView, loadLibrary, referenceAct, referenceInput } from "./reference.js";
 
@@ -10,12 +11,12 @@ export const S = { me: null, health: null, prompts: null, agents: null, page: 1,
 // Nav: Overview · Build · Agents · Reference · Settings.
 const NAV = [
   ["Overview", [["start", "Start", "home"]]],
-  ["Build", [["create", "Create an agent", "wand"], ["improve", "Improve an agent", "wrench"]]],
-  ["Agents", [["agents", "All agents", "bot"], ["tools", "Sarvam tools", "plug"]]],
+  ["Build", [["create", "Create an agent", "wand"], ["improve", "Improve an agent", "wrench"], ["approvals", "Approvals", "check"]]],
+  ["Agents", [["agents", "All agents", "bot"], ["compare", "Compare agents", "blocks"], ["tools", "Sarvam tools", "plug"]]],
   ["Reference", [["library", "Library", "book"], ["blocks", "Built-in blocks", "blocks"], ["how", "How it works", "help"]]],
   ["Settings", [["settings", "Settings", "settings"]]],
 ];
-const TITLES = { start: "Start", create: "Create an agent", improve: "Improve an agent", agents: "All agents", tools: "Sarvam tools", settings: "Settings", agent: "Improve an agent", library: "Library", blocks: "Built-in blocks", how: "How it works" };
+const TITLES = { start: "Start", create: "Create an agent", improve: "Improve an agent", agents: "All agents", tools: "Sarvam tools", settings: "Settings", agent: "Improve an agent", approvals: "Approvals", compare: "Compare agents", library: "Library", blocks: "Built-in blocks", how: "How it works" };
 export const route = () => { const r = location.hash.replace(/^#\/?/, "").split("?")[0]; return TITLES[r] ? r : "start"; };
 export const aiOn = () => !!(S.health && S.health.llm && S.health.llm.length);
 
@@ -75,7 +76,7 @@ function viewSettings() {
     ${line("AI models", aiOn(), esc((h.llm || []).join(" → ") || "None: rule-based fallbacks only"))}
     ${line("Sarvam", sv && sv.hasToken && !sv.expired, sv ? esc(sv.hasToken && !sv.expired ? "Signed in. The sign-in lasts about 24 hours." : "Sign in below.") : "Checking…")}
     ${line("Storage", h.db && h.db.ok, esc(h.db ? (h.db.kind === "file" ? "Local file (data/store.json)" : h.db.kind) : ""))}
-   </tbody></table></div>${sarvamPanel()}`;
+   </tbody></table></div>${sarvamPanel()}${backupPanel()}`;
 }
 
 
@@ -100,7 +101,7 @@ function viewTools() {
 }
 
 // ---------- Router and events ----------
-const VIEWS = { library: libraryView, blocks: blocksView, how: howView, agent: agentView, tools: viewTools, start: viewStart, improve: viewImprove, agents: viewAgents, settings: viewSettings, create: createView };
+const VIEWS = { approvals: approvalsView, compare: compareView, library: libraryView, blocks: blocksView, how: howView, agent: agentView, tools: viewTools, start: viewStart, improve: viewImprove, agents: viewAgents, settings: viewSettings, create: createView };
 export function render() {
   const r = route(), act = document.activeElement, fid = act && act.dataset && (act.dataset.in || act.dataset.inc || act.dataset.inL), pos = act && act.selectionStart;
   $("#root").innerHTML = shell(VIEWS[r]());
@@ -112,6 +113,8 @@ async function load() {
   try {
     if (r === "agent") { render(); await loadAgentPage(); }
     if (r === "library") await loadLibrary();
+    if (r === "approvals") await loadApprovals();
+    if (r === "compare") S.prompts = (await api("GET", "/prompts")).prompts;
     if (r === "start" || r === "improve") S.prompts = (await api("GET", "/prompts")).prompts;
     if (r === "agents" || r === "tools") S.agents = (await api("GET", "/agents")).agents;
     if (r === "tools") { S.tools = null; S.toolPreview = null; const id = new URLSearchParams(location.hash.split("?")[1] || "").get("agent"); S.toolAgent = id || ""; if (id) S.tools = await api("GET", `/agents/${encodeURIComponent(id)}/sarvam-tools`).catch(e => ({ error: e.message })); }

@@ -6,6 +6,7 @@ import { esc, api, icon, badge, pageHeader, emptyState, alertBox, toast, fmtDate
 import { S, render, run, aiOn } from "./app.js";
 import { callsTab, callsAct, callsInput } from "./calls.js";
 import { agentSettingsTab, agentSettingsAct, wordingBox, wordingAct } from "./admin.js";
+import { spreadPanel, extrasAct, extrasInput } from "./extras.js";
 import { releaseBox, historyTab, testTab, releaseInput, releaseAct, resetRelease } from "./versions.js";
 
 export const A = { id: null, p: null, fb: null, tab: "fixes", sel: new Set(), input: "note", mistakes: null, edit: null, sv: null };
@@ -47,6 +48,7 @@ function fixCard(it) {
     <div>${esc(it.text)}</div>
     ${m.diagnosis ? `<div class="prop-ev"><b>Why:</b> ${esc(m.diagnosis)}</div>` : ""}${m.fix ? `<div class="prop-ev"><b>Suggested fix:</b> ${esc(m.fix)}</div>` : ""}
     ${(m.quotes || []).length ? `<div class="prop-ev">“${esc(m.quotes[0].text)}”</div>` : ""}
+    ${it.status === "applied" && it.spread ? `<div class="prop-acts">${spreadPanel(it)}</div>` : ""}
     ${it.status !== "applied" ? `<div class="prop-acts">${ready && v.order.length ? `<label class="field" style="flex-direction:row;align-items:center;gap:6px"><span class="muted sm">Section</span><select data-act-sel="a-sec" data-id="${it.id}" style="height:32px;width:auto">${v.order.map(s => `<option value="${esc(s)}" ${s === m.section ? "selected" : ""}>${esc(secTitle(v, s))}</option>`).join("")}</select></label>` : ""}
      ${it.status === "dismissed" ? `<button class="btn ghost s" data-act="a-status" data-id="${it.id}" data-s="mapped">Restore</button>` : `<button class="btn ghost s" data-act="a-status" data-id="${it.id}" data-s="dismissed">Dismiss</button>`}<button class="btn ghost s" data-act="a-del" data-id="${it.id}">${icon("x")}Delete</button></div>` : ""}</article>`;
 }
@@ -102,7 +104,7 @@ export function agentView() {
 // ---------- Actions ----------
 const vid = () => latest().id;
 export function agentInput(el, e) {
-  if (callsInput(el, e) || releaseInput(el)) return true;
+  if (callsInput(el, e) || releaseInput(el) || extrasInput(el, e)) return true;
   if (el.dataset.inA === "edit") { A.edit = el.value; return true; }
   if (el.dataset.inA === "greet") { A.greet = el.value; return true; }
   if (el.dataset.actSel === "a-sec" && e.type === "change") { run(el, async () => { await api("PATCH", `/feedback/${el.dataset.id}`, { section: el.value }); await loadAgentPage(); }); return true; }
@@ -114,6 +116,7 @@ export const agentAct = {
   ...wordingAct(A, reload, fullText, latest),
   ...callsAct,
   ...releaseAct,
+  ...extrasAct(A, reload),
   "a-tab": el => { A.tab = el.dataset.v; A.edit = null; render(); },
   "a-input": el => { A.input = el.dataset.v; render(); },
   "a-sel": el => { el.checked ? A.sel.add(el.dataset.id) : A.sel.delete(el.dataset.id); render(); },
