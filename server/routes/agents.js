@@ -124,7 +124,7 @@ r.get('/sarvam/connect', h(async (req, res) => {
   // ?manual=1: for a site Sarvam hasn't allow-listed. The callback is a localhost address the person
   // copies back into the site (see POST /sarvam/finish-manual).
   try { res.redirect(req.query.manual ? await sarvam.startAuthManual(req.user) : await sarvam.startAuth(callbackUrl(req), req.user)); }
-  catch (e) { res.redirect('/#agents?sarvamError=' + encodeURIComponent(e.publicMessage || e.message)); }
+  catch (e) { res.redirect('/classic#agents?sarvamError=' + encodeURIComponent(e.publicMessage || e.message)); }
 }));
 
 r.post('/sarvam/finish-manual', h(async (req, res) => {
@@ -148,9 +148,9 @@ r.get('/sarvam/callback', async (req, res) => {
     if (req.query.error) throw new Error(String(req.query.error_description || req.query.error));
     await sarvam.finishAuth(String(req.query.code || ''), String(req.query.state || ''));
     await audit(req.user, 'sarvam.connect', {});
-    res.redirect('/#agents');
+    res.redirect('/classic#agents');
   } catch (e) {
-    res.redirect('/#agents?sarvamError=' + encodeURIComponent(e.publicMessage || e.message));
+    res.redirect('/classic#agents?sarvamError=' + encodeURIComponent(e.publicMessage || e.message));
   }
 });
 

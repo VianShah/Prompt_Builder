@@ -5,6 +5,7 @@
 import { esc, api, icon, badge, pageHeader, emptyState, alertBox, toast, fmtDate } from "./ui.js";
 import { S, render, run, aiOn } from "./app.js";
 import { callsTab, callsAct, callsInput } from "./calls.js";
+import { releaseBox, historyTab, testTab, releaseInput, releaseAct, resetRelease } from "./versions.js";
 
 export const A = { id: null, p: null, fb: null, tab: "fixes", sel: new Set(), input: "note", mistakes: null, edit: null, sv: null };
 const q = () => new URLSearchParams(location.hash.split("?")[1] || "");
@@ -14,6 +15,7 @@ const can = act => ({ edit: ["editor", "approver", "admin"], approve: ["approver
 
 export async function loadAgentPage() {
   const id = q().get("prompt"); A.tab = q().get("tab") || A.tab;
+  if (id !== A.id) resetRelease();
   if (id !== A.id) Object.assign(A, { id, p: null, fb: null, sel: new Set(), mistakes: null, edit: null, sv: null });
   const [p, f] = await Promise.all([api("GET", `/prompts/${encodeURIComponent(id)}`), api("GET", `/prompts/${encodeURIComponent(id)}/feedback`)]);
   A.p = p; A.fb = f.items;
@@ -28,7 +30,7 @@ function stepper(v) {
   const action = {
     draft: can("edit") ? `<button class="btn" data-act="a-submit">Send for approval</button>` : "",
     pending: can("approve") ? `<button class="btn outline" data-act="a-reject">Reject</button><button class="btn" data-act="a-approve">Approve</button>` : `<span class="muted">An approver reviews it next.</span>`,
-    approved: `<a class="btn" href="/#improve?prompt=${encodeURIComponent(A.id)}">${icon("external")}Push to Sarvam and go live</a>`,
+    approved: can("approve") ? `<span class="muted">Preview and push below.</span>` : `<span class="muted">An approver pushes it live next.</span>`,
     live: "",
   }[st] || "";
   return `<div class="card" style="margin-bottom:24px"><div class="row between"><ol class="steps" style="margin:0">${STAGES.map((s, i) => `<li class="${i < at ? "done" : i === at ? "on" : ""}">${s[1]}</li>`).join("")}</ol><div class="actions">${action}</div></div>
@@ -83,28 +85,22 @@ function promptTab() {
    ${v.order.map(s => `<div class="sec-title">${esc(secTitle(v, s))}</div><div class="prop-text" style="max-height:none">${esc(v.sections[s] || "")}</div>`).join("")}`;
 }
 
-// ---------- History ----------
-function historyTab() {
-  const vs = A.p.versions.slice().reverse(), tone = { live: "ok", pending: "info", approved: "info", rejected: "err" };
-  return `<div class="table-wrap"><table><thead><tr><th>Version</th><th>Status</th><th>What changed</th><th>By</th><th>Date</th></tr></thead><tbody>${vs.map(v => `<tr><td class="mono">v${esc(v.v)}</td><td>${badge(tone[v.status] || "", "", v.status)}</td><td>${esc(v.note || "")}</td><td class="muted">${esc(String(v.by || "").split("@")[0])}</td><td class="muted">${fmtDate(v.createdAt)}</td></tr>`).join("")}</tbody></table></div>
-   <p class="muted sm" style="margin-top:12px">Roll back, compare versions or test a version in the <a href="/#improve?prompt=${encodeURIComponent(A.id)}">classic view</a>.</p>`;
-}
 
 export function agentView() {
   if (!A.p) return pageHeader({ title: "Loading…", back: ["#/improve", "All agents to improve"] }) + `<div class="card"><div class="skel" style="width:40%"></div></div>`;
-  const v = latest(), p = A.p.prompt, tabs = [["calls", "Calls"], ["fixes", "Fixes"], ["prompt", "Prompt"], ["history", "History"]];
+  const v = latest(), p = A.p.prompt, tabs = [["calls", "Calls"], ["fixes", "Fixes"], ["prompt", "Prompt"], ["history", "History"], ["test", "Test"]];
   const openN = (A.fb || []).filter(f => f.status === "mapped" || f.status === "new").length;
   return pageHeader({ title: p.name, back: ["#/improve", "All agents to improve"], desc: A.p.agent ? `Sarvam agent: ${esc(A.p.agent.name)}` : "Not linked to a Sarvam agent yet.",
   }) +
-   (v ? stepper(v) : alertBox("warn", "This agent has no versions yet.")) +
+   (v ? stepper(v) + releaseBox(v) : alertBox("warn", "This agent has no versions yet.")) +
    `<div class="seg" role="tablist" style="margin-bottom:20px">${tabs.map(([id, t]) => `<button role="tab" data-act="a-tab" data-v="${id}" aria-pressed="${A.tab === id}" aria-selected="${A.tab === id}">${t}${id === "fixes" && openN ? ` · ${openN}` : ""}</button>`).join("")}</div>` +
-   (v ? { calls: callsTab, fixes: fixesTab, prompt: promptTab, history: historyTab }[A.tab]() : "");
+   (v ? { calls: callsTab, fixes: fixesTab, prompt: promptTab, history: historyTab, test: testTab }[A.tab]() : "");
 }
 
 // ---------- Actions ----------
 const vid = () => latest().id;
 export function agentInput(el, e) {
-  if (callsInput(el, e)) return true;
+  if (callsInput(el, e) || releaseInput(el)) return true;
   if (el.dataset.inA === "edit") { A.edit = el.value; return true; }
   if (el.dataset.inA === "greet") { A.greet = el.value; return true; }
   if (el.dataset.actSel === "a-sec" && e.type === "change") { run(el, async () => { await api("PATCH", `/feedback/${el.dataset.id}`, { section: el.value }); await loadAgentPage(); }); return true; }
@@ -113,6 +109,7 @@ export function agentInput(el, e) {
 }
 export const agentAct = {
   ...callsAct,
+  ...releaseAct,
   "a-tab": el => { A.tab = el.dataset.v; A.edit = null; render(); },
   "a-input": el => { A.input = el.dataset.v; render(); },
   "a-sel": el => { el.checked ? A.sel.add(el.dataset.id) : A.sel.delete(el.dataset.id); render(); },

@@ -33,7 +33,10 @@ const fresh = { setHeaders: res => res.set('Cache-Control', 'no-cache') };
 app.use('/shared', express.static(path.join(__dirname, '..', 'shared'), fresh));
 // New front end (VOIZ design), served beside the old one until it replaces it.
 app.use('/v2', express.static(path.join(__dirname, '..', 'web'), fresh));
-app.use(express.static(path.join(__dirname, '..', 'public'), fresh));
+// The new front end is the home page; the classic one stays at /classic while it is still needed.
+app.get('/', (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'web', 'index.html')); });
+app.get('/classic', (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'index.html')); });
+app.use(express.static(path.join(__dirname, '..', 'public'), { ...fresh, index: false }));
 
 db.init().then(() => {
   if (!config.users.length) console.warn('[auth] BUILDER_USERS is empty: nobody can sign in. See .env.example.');

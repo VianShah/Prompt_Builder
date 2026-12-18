@@ -2,6 +2,7 @@
 import { $, esc, api, icon, badge, pageHeader, emptyState, alertBox, dataTable, skeletonRows, toast, fmtDate, inr } from "./ui.js";
 import { createView, createAct, createInput, resetCreate } from "./create.js";
 import { agentView, agentAct, agentInput, loadAgentPage } from "./improve.js";
+import { libraryView, blocksView, howView, loadLibrary, referenceAct, referenceInput } from "./reference.js";
 
 export const S = { me: null, health: null, prompts: null, agents: null, page: 1, busy: false };
 
@@ -13,8 +14,8 @@ const NAV = [
   ["Reference", [["library", "Library", "book"], ["blocks", "Built-in blocks", "blocks"], ["how", "How it works", "help"]]],
   ["Settings", [["settings", "Settings", "settings"]]],
 ];
-const CLASSIC = { library: "/#modules", blocks: "/#library", how: "/#overview" };
-const TITLES = { start: "Start", create: "Create an agent", improve: "Improve an agent", agents: "All agents", tools: "Sarvam tools", settings: "Settings", agent: "Improve an agent" };
+const CLASSIC = {};
+const TITLES = { start: "Start", create: "Create an agent", improve: "Improve an agent", agents: "All agents", tools: "Sarvam tools", settings: "Settings", agent: "Improve an agent", library: "Library", blocks: "Built-in blocks", how: "How it works" };
 export const route = () => { const r = location.hash.replace(/^#\/?/, "").split("?")[0]; return TITLES[r] ? r : "start"; };
 export const aiOn = () => !!(S.health && S.health.llm && S.health.llm.length);
 
@@ -28,7 +29,7 @@ function shell(inner) {
    <nav class="nav" aria-label="Main">${nav}</nav>
    <div class="side-foot"><span class="avatar">${esc((u.name || u.email || "?").slice(0, 1).toUpperCase())}</span><div class="who" style="flex:1;min-width:0"><div style="font-weight:500">${esc(u.name || "")}</div><div class="muted sm" style="overflow:hidden;text-overflow:ellipsis">${esc(u.role || "")}</div></div><button class="btn ghost icon-only who" data-act="logout" title="Sign out" aria-label="Sign out">${icon("logout")}</button></div></aside>
   <div class="main"><header class="top"><button class="btn ghost icon-only menu-btn" data-act="menu" aria-label="Open menu">${icon("menu")}</button><button class="btn ghost icon-only rail-btn" data-act="rail" aria-label="Collapse sidebar">${icon("panel")}</button>
-   <div class="crumbs"><span>Prompt Builder</span><span>/</span><b>${TITLES[r]}</b></div><a class="btn ghost s" href="/" title="Open the classic view">Classic view</a></header>
+   <div class="crumbs"><span>Prompt Builder</span><span>/</span><b>${TITLES[r]}</b></div><a class="btn ghost s" href="/classic" title="Open the classic view">Classic view</a></header>
    <main class="content" id="content" tabindex="-1">${aiOffBanner()}${inner}</main></div></div>`;
 }
 const aiOffBanner = () => S.health && !aiOn() ? alertBox("warn", "No AI model is connected. Everything still works: sections are copied with names replaced, and drafts, documents and fixes are done by hand.") : "";
@@ -63,9 +64,9 @@ function viewAgents() {
   if (!S.agents) return pageHeader({ title: "All agents" }) + `<div class="table-wrap"><table><tbody>${skeletonRows(3)}</tbody></table></div>`;
   return pageHeader({ title: "All agents", desc: "Every agent in your Sarvam workspace, newest first.", actions: `<button class="btn outline" data-act="sync">Refresh from Sarvam</button>` }) +
    dataTable({ cols: ["Agent", "Client", "Prompt in builder", ""], page: S.page,
-     rows: S.agents.slice().reverse().map(a => { const href = a.promptId ? `#/agent?prompt=${encodeURIComponent(a.promptId)}` : `/#improve?agent=${encodeURIComponent(a.id)}`;
+     rows: S.agents.slice().reverse().map(a => { const href = a.promptId ? `#/agent?prompt=${encodeURIComponent(a.promptId)}` : `/classic#improve?agent=${encodeURIComponent(a.id)}`;
        return `<tr class="link-row" data-href="${href}"><td><a class="row-link" href="${href}">${esc(a.name)}</a></td><td>${esc(a.client || "")}</td><td>${a.promptId ? badge("ok", "check", "Imported") : badge("", "", "Not imported")}</td><td style="text-align:right">${icon("right")}</td></tr>`; }),
-     empty: emptyState("bot", "No agents", "Connect Sarvam in Settings, then refresh.", `<a class="btn outline" href="/#agents">Connect Sarvam</a>`) });
+     empty: emptyState("bot", "No agents", "Connect Sarvam in Settings, then refresh.", `<a class="btn outline" href="/classic#agents">Connect Sarvam</a>`) });
 }
 
 function viewSettings() {
@@ -76,7 +77,7 @@ function viewSettings() {
     ${line("AI models", aiOn(), esc((h.llm || []).join(" → ") || "None: rule-based fallbacks only"))}
     ${line("Sarvam", sv && sv.hasToken && !sv.expired, sv ? esc(sv.hasToken && !sv.expired ? "Signed in. The sign-in lasts about 24 hours." : "Sign in from the classic Agents page.") : "Checking…")}
     ${line("Storage", h.db && h.db.ok, esc(h.db ? (h.db.kind === "file" ? "Local file (data/store.json)" : h.db.kind) : ""))}
-   </tbody></table></div><div style="margin-top:16px"><a class="btn outline" href="/#agents">${icon("external")}Manage Sarvam connection</a></div>`;
+   </tbody></table></div><div style="margin-top:16px"><a class="btn outline" href="/classic#agents">${icon("external")}Manage Sarvam connection</a></div>`;
 }
 
 
@@ -101,17 +102,18 @@ function viewTools() {
 }
 
 // ---------- Router and events ----------
-const VIEWS = { agent: agentView, tools: viewTools, start: viewStart, improve: viewImprove, agents: viewAgents, settings: viewSettings, create: createView };
+const VIEWS = { library: libraryView, blocks: blocksView, how: howView, agent: agentView, tools: viewTools, start: viewStart, improve: viewImprove, agents: viewAgents, settings: viewSettings, create: createView };
 export function render() {
-  const r = route(), act = document.activeElement, fid = act && act.dataset && (act.dataset.in || act.dataset.inc), pos = act && act.selectionStart;
+  const r = route(), act = document.activeElement, fid = act && act.dataset && (act.dataset.in || act.dataset.inc || act.dataset.inL), pos = act && act.selectionStart;
   $("#root").innerHTML = shell(VIEWS[r]());
   document.title = `${TITLES[r]} · Prompt Builder`;
-  if (fid) { const el = document.querySelector(`[data-in="${fid}"],[data-inc="${fid}"]`); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (_) { } } }
+  if (fid) { const el = document.querySelector(`[data-in="${fid}"],[data-inc="${fid}"],[data-in-l="${fid}"]`); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (_) { } } }
 }
 async function load() {
   const r = route(); S.page = 1; render();
   try {
     if (r === "agent") { render(); await loadAgentPage(); }
+    if (r === "library") await loadLibrary();
     if (r === "start" || r === "improve") S.prompts = (await api("GET", "/prompts")).prompts;
     if (r === "agents" || r === "tools") S.agents = (await api("GET", "/agents")).agents;
     if (r === "tools") { S.tools = null; S.toolPreview = null; const id = new URLSearchParams(location.hash.split("?")[1] || "").get("agent"); S.toolAgent = id || ""; if (id) S.tools = await api("GET", `/agents/${encodeURIComponent(id)}/sarvam-tools`).catch(e => ({ error: e.message })); }
@@ -143,7 +145,7 @@ const ACT = {
 };
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-act]");
-  if (a) { const f = ACT[a.dataset.act] || createAct[a.dataset.act] || agentAct[a.dataset.act]; if (f) { if (a.tagName === "BUTTON") e.preventDefault(); f(a, e); } return; }
+  if (a) { const f = ACT[a.dataset.act] || createAct[a.dataset.act] || agentAct[a.dataset.act] || referenceAct[a.dataset.act]; if (f) { if (a.tagName === "BUTTON") e.preventDefault(); f(a, e); } return; }
   const row = e.target.closest("tr[data-href]"); if (row && !e.target.closest("a,button")) location.href = row.dataset.href;
   if (!e.target.closest(".side,.menu-btn")) { const s = $("#shell"); if (s) s.classList.remove("open"); }
 });
@@ -151,7 +153,7 @@ document.addEventListener("input", e => { const el = e.target;
   if (el.dataset.in === "q") { S.q = el.value; S.page = 1; render(); return; }
   if (el.dataset.in === "toolDraft") { S.toolDraft = el.value; if (S.toolPreview) { S.toolPreview = null; render(); } return; }
   if (el.dataset.in === "toolAgent") { S.toolDraft = null; location.hash = el.value ? `#/tools?agent=${encodeURIComponent(el.value)}` : "#/tools"; return; }
-  if (agentInput(el, e)) return;
+  if (referenceInput(el) || agentInput(el, e)) return;
   createInput(el, e);
 });
 document.addEventListener("change", e => { if (!agentInput(e.target, e)) createInput(e.target, e); });
