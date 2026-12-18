@@ -29,7 +29,7 @@ async function loadList(more) {
 
 function listView() {
   const a = ag();
-  if (!a) return emptyState("bot", "Not linked to a Sarvam agent", "Calls show once this prompt is linked to its Sarvam agent (classic view, agent settings).");
+  if (!a) return emptyState("bot", "Not linked to a Sarvam agent", "Calls show once this prompt is linked to its Sarvam agent (agent page, Settings tab).");
   if (C.agentId !== a.id || (!C.list && !C.loading && !C.err)) { setTimeout(() => loadList(false)); }
   const items = ((C.list && C.list.items) || []).filter(x => !(C.hideTest && x.test));
   const filters = `<div class="row" style="margin-bottom:16px"><label class="field"><span class="sm muted">From</span><input type="date" data-in-c="from" value="${C.from}" style="height:36px;border:1px solid var(--line2);border-radius:8px;padding:0 8px"></label>

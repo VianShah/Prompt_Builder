@@ -1,0 +1,107 @@
+{
+  "id": "skeleton-collections",
+  "agentType": "collections",
+  "greeting": {
+    "desc": "The first line the agent speaks."
+  },
+  "sections": [
+    {
+      "id": "introduction",
+      "title": "Introduction",
+      "mandatory": true,
+      "desc": "Who the agent is and who it calls for.",
+      "aliases": [],
+      "kb": false
+    },
+    {
+      "id": "environment",
+      "title": "Environment",
+      "mandatory": true,
+      "desc": "Call context and the call variables.",
+      "aliases": [],
+      "kb": false
+    },
+    {
+      "id": "objective",
+      "title": "Objective",
+      "mandatory": true,
+      "desc": "What a successful call achieves.",
+      "aliases": [],
+      "kb": false
+    },
+    {
+      "id": "rules",
+      "title": "Rules",
+      "mandatory": true,
+      "desc": "Compliance and conduct.",
+      "aliases": [],
+      "kb": false
+    },
+    {
+      "id": "conversation-flow",
+      "title": "Conversation flow",
+      "mandatory": true,
+      "desc": "The steps of the call.",
+      "aliases": [],
+      "kb": false
+    },
+    {
+      "id": "objection-handling",
+      "title": "Objection handling",
+      "mandatory": false,
+      "desc": "Common objections and special cases.",
+      "aliases": [],
+      "kb": false
+    },
+    {
+      "id": "knowledge-base",
+      "title": "Knowledge base",
+      "mandatory": false,
+      "desc": "Product facts and FAQs.",
+      "aliases": [],
+      "kb": true
+    },
+    {
+      "id": "payment-links",
+      "title": "Payment links",
+      "mandatory": false,
+      "desc": "",
+      "aliases": [],
+      "kb": false
+    },
+    {
+      "id": "payment-links-2",
+      "title": "Payment links",
+      "mandatory": false,
+      "desc": "",
+      "aliases": [],
+      "kb": false
+    },
+    {
+      "id": "closing",
+      "title": "Closing",
+      "mandatory": true,
+      "desc": "How the call ends and what is recorded.",
+      "aliases": [],
+      "kb": false
+    }
+  ],
+  "derivedFrom": [],
+  "confirmedBy": "admin@example.com",
+  "confirmedAt": "2026-12-18T15:46:18.656Z",
+  "history": [
+    {
+      "at": "2026-12-18T15:46:02.623Z",
+      "by": "admin@example.com",
+      "action": "confirmed"
+    },
+    {
+      "at": "2026-12-18T15:46:18.656Z",
+      "by": "admin@example.com",
+      "action": "updated"
+    }
+  ],
+  "_kind": "skeleton",
+  "updatedAt": "2026-12-18T15:46:18.656Z",
+  "createdAt": "2026-12-18T15:46:18.656Z"
+}

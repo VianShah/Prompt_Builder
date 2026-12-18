@@ -5,6 +5,7 @@
 import { esc, api, icon, badge, pageHeader, emptyState, alertBox, toast, fmtDate } from "./ui.js";
 import { S, render, run, aiOn } from "./app.js";
 import { callsTab, callsAct, callsInput } from "./calls.js";
+import { agentSettingsTab, agentSettingsAct, wordingBox, wordingAct } from "./admin.js";
 import { releaseBox, historyTab, testTab, releaseInput, releaseAct, resetRelease } from "./versions.js";
 
 export const A = { id: null, p: null, fb: null, tab: "fixes", sel: new Set(), input: "note", mistakes: null, edit: null, sv: null };
@@ -82,19 +83,20 @@ function promptTab() {
     <div class="row"><button class="btn" data-act="a-save-edit">Save as a new draft version</button><button class="btn ghost" data-act="a-cancel-edit">Cancel</button></div></div>`;
   return `<div class="row between" style="margin-bottom:12px"><span class="muted">v${esc(v.v)} · ${(v.chars || 0).toLocaleString("en-IN")} characters</span>${can("edit") ? `<button class="btn outline s" data-act="a-edit">${icon("pencil")}Edit</button>` : ""}</div>
    ${A.sv && A.sv.greeting ? `<div class="sec-title">Greeting</div><div class="prop-text">${esc(A.sv.greeting)}</div>` : ""}
-   ${v.order.map(s => `<div class="sec-title">${esc(secTitle(v, s))}</div><div class="prop-text" style="max-height:none">${esc(v.sections[s] || "")}</div>`).join("")}`;
+   ${v.order.map(s => `<div class="sec-title">${esc(secTitle(v, s))}</div><div class="prop-text" style="max-height:none">${esc(v.sections[s] || "")}</div>`).join("")}
+   ${can("edit") ? wordingBox(A, fullText, latest) : ""}`;
 }
 
 
 export function agentView() {
   if (!A.p) return pageHeader({ title: "Loading…", back: ["#/improve", "All agents to improve"] }) + `<div class="card"><div class="skel" style="width:40%"></div></div>`;
-  const v = latest(), p = A.p.prompt, tabs = [["calls", "Calls"], ["fixes", "Fixes"], ["prompt", "Prompt"], ["history", "History"], ["test", "Test"]];
+  const v = latest(), p = A.p.prompt, tabs = [["calls", "Calls"], ["fixes", "Fixes"], ["prompt", "Prompt"], ["history", "History"], ["test", "Test"], ["settings", "Settings"]];
   const openN = (A.fb || []).filter(f => f.status === "mapped" || f.status === "new").length;
   return pageHeader({ title: p.name, back: ["#/improve", "All agents to improve"], desc: A.p.agent ? `Sarvam agent: ${esc(A.p.agent.name)}` : "Not linked to a Sarvam agent yet.",
   }) +
    (v ? stepper(v) + releaseBox(v) : alertBox("warn", "This agent has no versions yet.")) +
    `<div class="seg" role="tablist" style="margin-bottom:20px">${tabs.map(([id, t]) => `<button role="tab" data-act="a-tab" data-v="${id}" aria-pressed="${A.tab === id}" aria-selected="${A.tab === id}">${t}${id === "fixes" && openN ? ` · ${openN}` : ""}</button>`).join("")}</div>` +
-   (v ? { calls: callsTab, fixes: fixesTab, prompt: promptTab, history: historyTab, test: testTab }[A.tab]() : "");
+   (v ? { calls: callsTab, fixes: fixesTab, prompt: promptTab, history: historyTab, test: testTab, settings: () => agentSettingsTab(A) }[A.tab]() : "");
 }
 
 // ---------- Actions ----------
@@ -108,6 +110,8 @@ export function agentInput(el, e) {
   return false;
 }
 export const agentAct = {
+  ...agentSettingsAct(A, reload),
+  ...wordingAct(A, reload, fullText, latest),
   ...callsAct,
   ...releaseAct,
   "a-tab": el => { A.tab = el.dataset.v; A.edit = null; render(); },

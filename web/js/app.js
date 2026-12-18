@@ -2,11 +2,12 @@
 import { $, esc, api, icon, badge, pageHeader, emptyState, alertBox, dataTable, skeletonRows, toast, fmtDate, inr } from "./ui.js";
 import { createView, createAct, createInput, resetCreate } from "./create.js";
 import { agentView, agentAct, agentInput, loadAgentPage } from "./improve.js";
+import { sarvamPanel, sarvamAct, adminInput } from "./admin.js";
 import { libraryView, blocksView, howView, loadLibrary, referenceAct, referenceInput } from "./reference.js";
 
 export const S = { me: null, health: null, prompts: null, agents: null, page: 1, busy: false };
 
-// Nav: Overview · Build · Agents · Reference · Settings. Reference opens the classic screens for now.
+// Nav: Overview · Build · Agents · Reference · Settings.
 const NAV = [
   ["Overview", [["start", "Start", "home"]]],
   ["Build", [["create", "Create an agent", "wand"], ["improve", "Improve an agent", "wrench"]]],
@@ -64,20 +65,20 @@ function viewAgents() {
   if (!S.agents) return pageHeader({ title: "All agents" }) + `<div class="table-wrap"><table><tbody>${skeletonRows(3)}</tbody></table></div>`;
   return pageHeader({ title: "All agents", desc: "Every agent in your Sarvam workspace, newest first.", actions: `<button class="btn outline" data-act="sync">Refresh from Sarvam</button>` }) +
    dataTable({ cols: ["Agent", "Client", "Prompt in builder", ""], page: S.page,
-     rows: S.agents.slice().reverse().map(a => { const href = a.promptId ? `#/agent?prompt=${encodeURIComponent(a.promptId)}` : `/classic#improve?agent=${encodeURIComponent(a.id)}`;
-       return `<tr class="link-row" data-href="${href}"><td><a class="row-link" href="${href}">${esc(a.name)}</a></td><td>${esc(a.client || "")}</td><td>${a.promptId ? badge("ok", "check", "Imported") : badge("", "", "Not imported")}</td><td style="text-align:right">${icon("right")}</td></tr>`; }),
-     empty: emptyState("bot", "No agents", "Connect Sarvam in Settings, then refresh.", `<a class="btn outline" href="/classic#agents">Connect Sarvam</a>`) });
+     rows: S.agents.slice().reverse().map(a => { const href = a.promptId ? `#/agent?prompt=${encodeURIComponent(a.promptId)}` : "";
+       return `<tr class="${href ? "link-row" : ""}" ${href ? `data-href="${href}"` : ""}><td>${href ? `<a class="row-link" href="${href}">${esc(a.name)}</a>` : `<b>${esc(a.name)}</b>`}</td><td>${esc(a.client || "")}</td><td>${a.promptId ? badge("ok", "check", "Imported") : badge("", "", "Not imported")}</td><td style="text-align:right">${a.promptId ? icon("right") : `<button class="btn outline xs" data-act="ag-pull" data-id="${esc(a.id)}">Import prompt</button>`}</td></tr>`; }),
+     empty: emptyState("bot", "No agents", "Connect Sarvam in Settings, then refresh.", `<a class="btn outline" href="#/settings">Connect Sarvam</a>`) });
 }
 
 function viewSettings() {
   const h = S.health || {}, sv = S.sarvam;
   const line = (label, ok, text) => `<tr><td>${esc(label)}</td><td>${ok ? badge("ok", "check", "Connected") : badge("warn", "alert", "Not connected")}</td><td class="muted">${text}</td></tr>`;
-  return pageHeader({ title: "Settings", desc: "Connections this builder uses. Change them in the classic view or in the server's environment." }) +
+  return pageHeader({ title: "Settings", desc: "Connections this builder uses. AI models and storage are set in the server's environment." }) +
    `<div class="table-wrap"><table><thead><tr><th>Connection</th><th>Status</th><th>Details</th></tr></thead><tbody>
     ${line("AI models", aiOn(), esc((h.llm || []).join(" → ") || "None: rule-based fallbacks only"))}
-    ${line("Sarvam", sv && sv.hasToken && !sv.expired, sv ? esc(sv.hasToken && !sv.expired ? "Signed in. The sign-in lasts about 24 hours." : "Sign in from the classic Agents page.") : "Checking…")}
+    ${line("Sarvam", sv && sv.hasToken && !sv.expired, sv ? esc(sv.hasToken && !sv.expired ? "Signed in. The sign-in lasts about 24 hours." : "Sign in below.") : "Checking…")}
     ${line("Storage", h.db && h.db.ok, esc(h.db ? (h.db.kind === "file" ? "Local file (data/store.json)" : h.db.kind) : ""))}
-   </tbody></table></div><div style="margin-top:16px"><a class="btn outline" href="/classic#agents">${icon("external")}Manage Sarvam connection</a></div>`;
+   </tbody></table></div>${sarvamPanel()}`;
 }
 
 
@@ -86,7 +87,7 @@ function viewTools() {
   const t = S.tools, agents = (S.agents || []).filter(a => a.uatAgentId);
   const head = pageHeader({ title: "Sarvam tools", desc: "Set the knowledge base, end call, transfer and voicemail tools on an agent's UAT agent. Every change is previewed first, written to the UAT agent's draft only, and never committed from here." });
   const pick = `<label class="field" style="max-width:420px;margin-bottom:16px"><span>Agent</span><select data-in="toolAgent"><option value="">Choose an agent with a UAT agent</option>${agents.map(a => `<option value="${esc(a.id)}" ${S.toolAgent === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>
-    ${!agents.length ? `<small>No agent has a UAT agent linked yet. Link one in the agent's settings in the classic view.</small>` : ""}</label>`;
+    ${!agents.length ? `<small>No agent has a UAT agent linked yet. Link one in the agent page, Settings tab.</small>` : ""}</label>`;
   if (!S.toolAgent) return head + pick;
   if (!t) return head + pick + `<div class="card"><div class="skel" style="width:50%"></div></div>`;
   if (t.error) return head + pick + alertBox("err", esc(t.error));
@@ -145,7 +146,7 @@ const ACT = {
 };
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-act]");
-  if (a) { const f = ACT[a.dataset.act] || createAct[a.dataset.act] || agentAct[a.dataset.act] || referenceAct[a.dataset.act]; if (f) { if (a.tagName === "BUTTON") e.preventDefault(); f(a, e); } return; }
+  if (a) { const f = ACT[a.dataset.act] || sarvamAct[a.dataset.act] || createAct[a.dataset.act] || agentAct[a.dataset.act] || referenceAct[a.dataset.act]; if (f) { if (a.tagName === "BUTTON") e.preventDefault(); f(a, e); } return; }
   const row = e.target.closest("tr[data-href]"); if (row && !e.target.closest("a,button")) location.href = row.dataset.href;
   if (!e.target.closest(".side,.menu-btn")) { const s = $("#shell"); if (s) s.classList.remove("open"); }
 });
@@ -153,10 +154,10 @@ document.addEventListener("input", e => { const el = e.target;
   if (el.dataset.in === "q") { S.q = el.value; S.page = 1; render(); return; }
   if (el.dataset.in === "toolDraft") { S.toolDraft = el.value; if (S.toolPreview) { S.toolPreview = null; render(); } return; }
   if (el.dataset.in === "toolAgent") { S.toolDraft = null; location.hash = el.value ? `#/tools?agent=${encodeURIComponent(el.value)}` : "#/tools"; return; }
-  if (referenceInput(el) || agentInput(el, e)) return;
+  if (adminInput(el) || referenceInput(el) || agentInput(el, e)) return;
   createInput(el, e);
 });
-document.addEventListener("change", e => { if (!agentInput(e.target, e)) createInput(e.target, e); });
+document.addEventListener("change", e => { if (e.target.dataset.opt != null) { adminInput(e.target); return; } if (!agentInput(e.target, e)) createInput(e.target, e); });
 window.addEventListener("hashchange", load);
 
 // ---------- Sign in ----------

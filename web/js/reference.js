@@ -4,6 +4,7 @@
 /* global BLOCKS, LAYERS, SECTIONS, baseCfg */
 import { esc, api, icon, badge, pageHeader, emptyState, alertBox, toast } from "./ui.js";
 import { S, render, run, aiOn } from "./app.js";
+import { structureBox, structureAct } from "./admin.js";
 
 const L = { type: "collections", lib: null, q: "", poll: null };
 const can = act => ({ edit: ["editor", "approver", "admin"], approve: ["approver", "admin"] }[act] || []).includes((S.me || {}).role);
@@ -38,7 +39,7 @@ export function libraryView() {
    ${entries.length ? Object.entries(bySec).map(([sec, list]) => `<div class="sec-title">${esc(title(sec))} · ${list.length}</div><div class="table-wrap"><table><tbody>${list.map(m => `<tr><td style="width:40%"><b>${esc(m.title)}</b><div class="muted sm">${esc(m.agents.join(", "))}</div></td><td><details><summary class="sm">${esc((m.rules[0] || {}).text || "").slice(0, 110)}…</summary><div class="prop-text" style="margin-top:6px">${esc(m.rules.map(r => r.text).join("\n\n"))}</div></details></td>
      <td style="width:140px;text-align:right">${m.status === "approved" ? badge("ok", "", "Approved") : `${badge("warn", "", m.status)} ${can("approve") && m.status === "draft" ? `<button class="btn outline xs" data-act="l-approve" data-id="${esc(m.id)}">Approve</button>` : ""}`}</td></tr>`).join("")}</tbody></table></div>`).join("")
    : `<div style="margin-top:12px">${emptyState("book", q ? "No rules match" : "No rules yet", q ? "Try other words." : "Rules appear after learning from your agents.")}</div>`}`;
-  return head + seg + learn + bestBox + rules;
+  return head + seg + structureBox(L) + learn + bestBox + rules;
 }
 
 export function blocksView() {
@@ -76,6 +77,7 @@ export function referenceInput(el) {
   L[k] = el.value; render(); return true;
 }
 export const referenceAct = {
+  ...structureAct(L, async () => { await loadLibrary(); }),
   "l-type": el => { L.type = el.dataset.v; run(null, loadLibrary); },
   "l-best": el => run(null, async () => { await api("PATCH", `/agents/${encodeURIComponent(el.dataset.id)}`, { bestPractice: el.checked }); await loadLibrary(); }),
   "l-approve": el => run(el, async () => { await api("POST", `/modules/${encodeURIComponent(el.dataset.id)}/approve`, {}); await loadLibrary(); toast("Approved."); }),
