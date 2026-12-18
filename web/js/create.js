@@ -19,7 +19,7 @@ export function resetCreate() { if (C.props && !confirm("Start a new agent? The 
 const persona = i => i.type === "sales" ? "" : (i.persona || personaForBucket(i.bucket || "b1"));
 const info = () => ({ ...C.info, persona: persona(C.info) });
 const secTitle = id => id === "greeting" ? "Greeting" : id === "tools" ? "Tools" : ((LIB && LIB.skeleton.sections.find(s => s.id === id)) || { title: id }).title;
-const isCompliance = p => p.category ? p.category === "compliance" : p.section === "rules";
+const isCompliance = p => !!p.flag || (p.category ? p.category === "compliance" : p.section === "rules");
 const words = s => new Set(String(s || "").toLowerCase().split(/[^a-z0-9\u0900-\u097f]+/).filter(w => w.length > 2));
 
 async function loadLib() {
@@ -73,6 +73,15 @@ async function buildProposals() {
     const r = await api("POST", `/library/${type}/recommend`, { info: info(), tailor: false });
     const all = new Map([...lib.entries.map(m => [m.ref, { title: m.title, text: m.rules.map(x => x.text).join("\n\n"), from: m.agents.join(", ") }]), ...lib.builtins.map(b => [b.ref, { title: b.title, text: b.text, from: "built-in block" }])]);
     Object.entries(r.sections).forEach(([sec, x]) => (x.use || []).forEach(ref => { const c = all.get(ref); if (c) props.push(P(sec, c.text, { title: c.title, ref, ev: `Best match in the library for your details (${c.from || "library"}). Ranked by shared words, no AI.` })); }));
+  }
+  // Call transcripts: patterns, phrases and objection handling read into proposals (AI, masked first).
+  const calls = C.docs.filter(d => d.kind === "transcript");
+  if (calls.length && aiOn()) {
+    const t = await long(`Reading ${calls.length} call transcript${calls.length > 1 ? "s" : ""} (a minute or two)…`, sig => api("POST", `/library/${type}/from-transcripts`, { info: info(), transcripts: calls.map(d => ({ name: d.name, text: d.text })) }, { signal: sig }));
+    if (!t) return false;
+    if (!greeting && t.greeting) greeting = t.greeting;
+    t.rules.forEach(x => props.push(P(x.section, x.text, { title: x.title, category: x.category, flag: x.flag, fromCalls: true, worked: x.worked,
+      ev: `<b>${x.worked ? "What worked" : "What didn't work"}</b> in ${esc(x.call || "the calls")}${x.evidence ? `: “${esc(x.evidence)}”` : "."}`, evHtml: true })));
   }
   // Ticked best sections replace what the source gave for that section.
   const picks = bestOffered().filter(b => C.best[b.section] !== false);
@@ -156,7 +165,7 @@ function stepResources() {
     <label class="btn outline" style="cursor:pointer">${icon("upload")}Choose files<input type="file" multiple accept=".txt,.md,.csv,.json,text/*" data-inc="upload" hidden></label></div>
    <div class="card stack"><h2>Paste text</h2><input type="text" id="c-paste-name" placeholder="Name, e.g. Product sheet"><textarea id="c-paste" rows="5" placeholder="Paste the document or transcript"></textarea>
     <div class="row"><button class="btn outline s" data-act="c-paste" data-k="doc">Add as document</button><button class="btn outline s" data-act="c-paste" data-k="transcript">Add as transcript</button></div></div></div>
-   ${list}${C.docs.some(d => d.kind === "transcript") ? alertBox("info", "Transcripts are kept with this agent. Reading greetings, phrases, negotiation and objection handling from them into proposals comes in the next release.") : ""}${foot("Next: Knowledge base and tools")}`;
+   ${list}${C.docs.some(d => d.kind === "transcript") ? alertBox("info", aiOn() ? "When you build the proposals, AI reads the transcripts for the greeting, introduction, phrases, negotiation and objection handling. Phone numbers, emails, PAN and links are masked before they are sent, and customer names become {{customer_name}}." : "No AI connected: transcripts are kept but cannot be read into proposals.") : ""}${foot("Next: Knowledge base and tools")}`;
 }
 
 function stepKb() {
@@ -168,7 +177,7 @@ function stepKb() {
      ${!docs.length ? `<span class="muted sm">Add documents on the Resources step to read them.</span>` : !aiOn() ? `<span class="muted sm">No AI connected: add facts by hand.</span>` : ""}</div>
     ${k.facts.length ? `<div class="stack">${k.facts.map((f, n) => `<div class="kv"><input type="text" data-inc="kb.facts.${n}.k" value="${esc(f.k)}" aria-label="Fact"><input type="text" data-inc="kb.facts.${n}.v" value="${esc(f.v)}" aria-label="Value"><button class="btn ghost icon-only" data-act="c-fact-del" data-i="${n}" aria-label="Remove fact">${icon("x")}</button></div>`).join("")}</div>` : ""}
     ${k.faqs.length ? `<details><summary>${k.faqs.length} questions and answers</summary><div class="stack" style="margin-top:8px">${k.faqs.map(f => `<div><b>${esc(f.q)}</b><div class="muted">${esc(f.a)}</div></div>`).join("")}</div></details>` : ""}</div>
-   <div class="card stack"><h2>Tools on the call</h2><p class="muted" style="margin:0">Each one adds its instruction to the prompt. Setting them on the Sarvam agent itself comes next.</p>
+   <div class="card stack"><h2>Tools on the call</h2><p class="muted" style="margin:0">Each one adds its instruction to the prompt. To set the tools on the Sarvam agent itself, use Sarvam tools under Agents once the agent has a UAT agent.</p>
     ${sw("kb", "db", "Knowledge base query", "Looks up product and policy facts instead of guessing.")}
     ${sw("end", "phoneoff", "End call", "Closes the call with end_interaction after the closing line.")}
     ${sw("vm", "voicemail", "Voicemail and call screener", "Leaves no account details with a machine or a third party.")}
@@ -180,7 +189,7 @@ function stepReview() {
   const props = C.props || [], open = props.filter(p => p.decision === "pending"), yes = props.filter(p => p.decision === "yes");
   const bulk = open.filter(p => !isCompliance(p)).length;
   const groups = [...new Set(props.map(p => p.section))];
-  const card = p => `<article class="prop ${p.decision}" id="p-${p.id}"><div class="prop-head"><span class="row">${p.title ? `<b>${esc(p.title)}</b>` : ""}${isCompliance(p) ? badge("warn", "shield", "Compliance") : ""}${p.best ? badge("ok", "check", "Proven") : ""}${p.aiSays === "drop" ? badge("err", "alert", "AI suggests no") : ""}</span>
+  const card = p => `<article class="prop ${p.decision}" id="p-${p.id}"><div class="prop-head"><span class="row">${p.title ? `<b>${esc(p.title)}</b>` : ""}${isCompliance(p) ? badge("warn", "shield", "Compliance") : ""}${p.best ? badge("ok", "check", "Proven") : ""}${p.fromCalls ? badge(p.worked ? "info" : "warn", "file", p.worked ? "From calls" : "Avoid: from calls") : ""}${p.flag ? badge("err", "alert", `RBI check: “${p.flag}”`) : ""}${p.aiSays === "drop" ? badge("err", "alert", "AI suggests no") : ""}</span>
      ${p.decision === "yes" ? badge("ok", "check", "Yes") : p.decision === "no" ? badge("", "x", "No") : ""}</div>
     ${p.editing ? `<textarea data-inc="prop.${p.id}">${esc(p.text)}</textarea>` : `<div class="prop-text">${esc(p.text)}</div>`}
     <div class="prop-ev">${p.evHtml ? p.ev : esc(p.ev || "")}</div>

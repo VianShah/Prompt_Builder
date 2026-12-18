@@ -567,4 +567,17 @@ r.post('/library/:type/compose', h(async (req, res) => {
   res.json({ promptId: prompt.id, versionId: ver.id, chars: text.length, openIssues: ver.openIssues.length, openQuestions: ver.openQuestions.length });
 }));
 
+// Call transcripts read into proposals (one AI call). Text is masked before it is sent; nothing is saved.
+r.post('/library/:type/from-transcripts', h(async (req, res) => {
+  if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot do this.');
+  const type = typeOf(req), sk = await skeletonFor(type);
+  if (!aiOn()) throw fail(409, 'Reading transcripts needs an AI model. None is configured.');
+  const { transcripts, info } = req.body || {};
+  const ac = new AbortController(); res.on('close', () => { if (!res.writableEnded) ac.abort(); });
+  const out = await lt.fromTranscripts({ skeleton: sk, info: { ...(info || {}), type }, transcripts, signal: ac.signal });
+  if (ac.signal.aborted) return;
+  await audit(req.user, 'library.from-transcripts', { type, calls: (transcripts || []).length, rules: out.rules.length });
+  res.json(out);
+}));
+
 module.exports = r;

@@ -15,8 +15,10 @@ A new, simpler front end is being built in `web/` and served at `/v2/` beside th
 
 - **Start**: two choices, Improve an agent or Create an agent, plus recent agents.
 - **Create an agent**: Client, Source, Resources, Knowledge base and tools, Review. Source is a working agent (ranked in plain code: best practice, same bucket, shared words) or from scratch with standard questions. Approved best sections replace the source's version of that section. Review is a stack of yes/no cards with the evidence for each; compliance cards are never accepted in bulk. Saving creates a draft and opens it in the classic agent page.
-- **Tools**: knowledge base query, end call, voicemail and call screener, transfer to a person and log disposition are written into the prompt as instructions. Setting them on the Sarvam agent itself comes next.
-- **AI is used only** to tailor sections to the client, to write a first draft from scratch, and to read documents into knowledge base facts. With no AI model everything still works by hand.
+- **Tools**: knowledge base query, end call, voicemail and call screener, transfer to a person and log disposition are written into the prompt as instructions.
+- **Call transcripts** (Resources step) are read by AI when the proposals are built: greeting, introduction, phrases, negotiation and objection handling, each marked as what worked or what didn't, with a short quote. Phone numbers, emails, PAN and links are masked in code before anything is sent (`maskTranscript` in `server/lib/libraryTasks.js`), and customer names become `{{customer_name}}`. Any proposal with coercive wording (police, legal action, telling the employer or family...) is flagged for an RBI Fair Practices Code check and is never accepted in bulk.
+- **Sarvam tools** (Agents menu): sets tools on an agent's linked UAT agent only. The editable fields are read from Sarvam's own `configure_agent` schema (nothing is guessed), every change is a dry run first, and nothing is committed from here. Only approvers and admins can write.
+- **AI is used only** to tailor sections to the client, to write a first draft from scratch, to read call transcripts into proposals, and to read documents into knowledge base facts. With no AI model everything still works by hand.
 - Improve, Library, Built-in blocks and How it works open the classic screens for now. The classic view accepts deep links: `/#improve?prompt=ID` or `/#improve?agent=ID`, with an optional `&tab=`.
 
 ## How it connects

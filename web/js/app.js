@@ -8,12 +8,12 @@ export const S = { me: null, health: null, prompts: null, agents: null, page: 1,
 const NAV = [
   ["Overview", [["start", "Start", "home"]]],
   ["Build", [["create", "Create an agent", "wand"], ["improve", "Improve an agent", "wrench"]]],
-  ["Agents", [["agents", "All agents", "bot"]]],
+  ["Agents", [["agents", "All agents", "bot"], ["tools", "Sarvam tools", "plug"]]],
   ["Reference", [["library", "Library", "book"], ["blocks", "Built-in blocks", "blocks"], ["how", "How it works", "help"]]],
   ["Settings", [["settings", "Settings", "settings"]]],
 ];
 const CLASSIC = { library: "/#modules", blocks: "/#library", how: "/#overview" };
-const TITLES = { start: "Start", create: "Create an agent", improve: "Improve an agent", agents: "All agents", settings: "Settings" };
+const TITLES = { start: "Start", create: "Create an agent", improve: "Improve an agent", agents: "All agents", tools: "Sarvam tools", settings: "Settings" };
 export const route = () => { const r = location.hash.replace(/^#\/?/, "").split("?")[0]; return TITLES[r] ? r : "start"; };
 export const aiOn = () => !!(S.health && S.health.llm && S.health.llm.length);
 
@@ -78,8 +78,29 @@ function viewSettings() {
    </tbody></table></div><div style="margin-top:16px"><a class="btn outline" href="/#agents">${icon("external")}Manage Sarvam connection</a></div>`;
 }
 
+
+// Sarvam tools: what configure_agent accepts, the UAT agent's current values, then preview and write.
+function viewTools() {
+  const t = S.tools, agents = (S.agents || []).filter(a => a.uatAgentId);
+  const head = pageHeader({ title: "Sarvam tools", desc: "Set the knowledge base, end call, transfer and voicemail tools on an agent's UAT agent. Every change is previewed first, written to the UAT agent's draft only, and never committed from here." });
+  const pick = `<label class="field" style="max-width:420px;margin-bottom:16px"><span>Agent</span><select data-in="toolAgent"><option value="">Choose an agent with a UAT agent</option>${agents.map(a => `<option value="${esc(a.id)}" ${S.toolAgent === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>
+    ${!agents.length ? `<small>No agent has a UAT agent linked yet. Link one in the agent's settings in the classic view.</small>` : ""}</label>`;
+  if (!S.toolAgent) return head + pick;
+  if (!t) return head + pick + `<div class="card"><div class="skel" style="width:50%"></div></div>`;
+  if (t.error) return head + pick + alertBox("err", esc(t.error));
+  if (!t.supported) return head + pick + alertBox("warn", `This Sarvam connection's configure_agent has no tool settings the builder can find. Its tools are: ${esc(t.otherTools.join(", "))}. Set tools in Sarvam directly.`);
+  const draft = S.toolDraft ?? JSON.stringify(Object.fromEntries(Object.keys(t.fields).filter(k => t.current && k in t.current).map(k => [k, t.current[k]])), null, 2);
+  return head + pick + `<div class="grid2"><div class="card stack"><h2>Fields Sarvam accepts</h2><p class="muted" style="margin:0">Read from configure_agent's own schema. Only these can be changed.</p>
+     ${Object.entries(t.fields).map(([k, v]) => `<div><code class="mono">${esc(k)}</code><div class="muted sm">${esc((v && v.description) || (v && v.type) || "")}</div></div>`).join("")}</div>
+    <div class="card stack"><h2>Current on ${esc(t.uat ? t.uat.name : "the UAT agent")}</h2><pre class="prop-text mono" style="margin:0">${esc(JSON.stringify(t.current || {}, null, 2))}</pre></div></div>
+   <div class="card stack" style="margin-top:16px"><h2>Change</h2><p class="muted" style="margin:0">JSON with the fields to set. Copy the shape from the current values.</p><textarea class="mono" rows="10" data-in="toolDraft">${esc(draft)}</textarea>
+    ${S.toolPreview ? alertBox(S.toolPreview.ok ? "ok" : "err", S.toolPreview.ok ? `Preview passed. Sarvam's dry run says: <code class="mono">${esc(JSON.stringify(S.toolPreview.result).slice(0, 400))}</code>` : esc(S.toolPreview.error)) : ""}
+    <div class="row"><button class="btn outline" data-act="tools-preview">Preview (dry run)</button><button class="btn" data-act="tools-write" ${S.toolPreview && S.toolPreview.ok && S.toolPreview.draft === draft ? "" : "disabled"}>Write to ${esc(t.uat ? t.uat.name : "UAT")}</button></div>
+    <p class="muted sm" style="margin:0">Tool names in the prompt (end_interaction, call_transfer, the knowledge base query) must match these settings. VERIFY on a UAT call before going live.</p></div>`;
+}
+
 // ---------- Router and events ----------
-const VIEWS = { start: viewStart, improve: viewImprove, agents: viewAgents, settings: viewSettings, create: createView };
+const VIEWS = { tools: viewTools, start: viewStart, improve: viewImprove, agents: viewAgents, settings: viewSettings, create: createView };
 export function render() {
   const r = route(), act = document.activeElement, fid = act && act.dataset && (act.dataset.in || act.dataset.inc), pos = act && act.selectionStart;
   $("#root").innerHTML = shell(VIEWS[r]());
@@ -90,7 +111,8 @@ async function load() {
   const r = route(); S.page = 1; render();
   try {
     if (r === "start" || r === "improve") S.prompts = (await api("GET", "/prompts")).prompts;
-    if (r === "agents") S.agents = (await api("GET", "/agents")).agents;
+    if (r === "agents" || r === "tools") S.agents = (await api("GET", "/agents")).agents;
+    if (r === "tools") { S.tools = null; S.toolPreview = null; const id = new URLSearchParams(location.hash.split("?")[1] || "").get("agent"); S.toolAgent = id || ""; if (id) S.tools = await api("GET", `/agents/${encodeURIComponent(id)}/sarvam-tools`).catch(e => ({ error: e.message })); }
     if (r === "settings") S.sarvam = await api("GET", "/sarvam/status").catch(() => null);
   } catch (e) { toast(e.message); }
   render(); window.scrollTo(0, 0);
@@ -109,6 +131,13 @@ const ACT = {
   page: el => { S.page = Number(el.dataset.p); render(); window.scrollTo(0, 0); },
   sync: el => run(el, async () => { await api("POST", "/agents/sync"); S.agents = (await api("GET", "/agents")).agents; toast("Agent list refreshed."); }),
   "new-create": () => resetCreate(),
+  "tools-preview": el => run(el, async () => { const draft = S.toolDraft ?? $('[data-in="toolDraft"]').value; let patch;
+    try { patch = JSON.parse(draft); } catch (_) { S.toolPreview = { ok: false, error: "That is not valid JSON." }; return; }
+    try { const r = await api("POST", `/agents/${encodeURIComponent(S.toolAgent)}/sarvam-tools`, { patch, dryRun: true }); S.toolPreview = { ok: true, result: r.result, draft }; }
+    catch (e) { S.toolPreview = { ok: false, error: e.message }; } }),
+  "tools-write": el => { if (!confirm(`Write these tool settings to the UAT agent's draft in Sarvam? Nothing is committed.`)) return; run(el, async () => {
+    await api("POST", `/agents/${encodeURIComponent(S.toolAgent)}/sarvam-tools`, { patch: JSON.parse(S.toolPreview.draft), dryRun: false, previewed: true });
+    S.toolPreview = null; S.toolDraft = null; S.tools = await api("GET", `/agents/${encodeURIComponent(S.toolAgent)}/sarvam-tools`); toast("Written to the UAT agent's draft. Test it, then commit in Sarvam."); }); },
 };
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-act]");
@@ -118,6 +147,8 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("input", e => { const el = e.target;
   if (el.dataset.in === "q") { S.q = el.value; S.page = 1; render(); return; }
+  if (el.dataset.in === "toolDraft") { S.toolDraft = el.value; if (S.toolPreview) { S.toolPreview = null; render(); } return; }
+  if (el.dataset.in === "toolAgent") { S.toolDraft = null; location.hash = el.value ? `#/tools?agent=${encodeURIComponent(el.value)}` : "#/tools"; return; }
   createInput(el, e);
 });
 document.addEventListener("change", e => createInput(e.target, e));

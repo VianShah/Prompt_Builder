@@ -429,5 +429,44 @@ function normProfile(d) {
   };
 }
 
-module.exports = { TYPES, slug, deriveSkeleton, extractRules, mergeSection, pickBestSection, bestModules, refineRule, refineWithAnswers, bucketWording, libraryFromDocs, splitBySkeleton,
+// ---------- transcripts -> proposals ----------
+// Personal data is masked in code before any text leaves the server: emails, PAN, long numbers, links
+// and the given names (lender, agent persona). Customer names are replaced by the AI with {{customer_name}}.
+function maskTranscript(text, names = {}) {
+  let t = String(text || '');
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const n of (names.lender || []).filter(x => x && x.length > 2)) t = t.replace(new RegExp(`\\b${esc(n)}\\b`, 'gi'), '[client]');
+  for (const n of (names.persona || []).filter(x => x && x.length > 2)) t = t.replace(new RegExp(`\\b${esc(n)}\\b`, 'g'), '[agent name]');
+  return t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]').replace(/\b[A-Z]{5}\d{4}[A-Z]\b/g, '[PAN]')
+    .replace(/https?:\/\/\S+/g, '[link]').replace(/\+?\d[\d\s-]{7,}\d/g, '[number]');
+}
+// Wording that breaks the RBI Fair Practices Code / recovery-agent norms: such a proposal is flagged, never dropped silently.
+const COERCIVE = /\b(police|jail|arrest|fir\b|court case|legal action|criminal|warrant|seize|confiscat|your (family|neighbou?rs?|office|employer|boss)|tell (your|everyone)|shame|disgrace|blacklist|threat|we will come to your (home|house|office))/i;
+const coercive = t => (String(t).match(COERCIVE) || [])[0] || null;
+
+async function fromTranscripts({ skeleton, info, transcripts, signal }) {
+  const list = (transcripts || []).filter(d => d && String(d.text || '').trim().length > 40).slice(0, 15);
+  if (!list.length) throw err('Add at least one call transcript.');
+  const names = { lender: [], persona: [info && info.agentName].filter(Boolean) };
+  const body = list.map(d => `=== CALL: ${clip(d.name, 120)} ===\n${clip(maskTranscript(d.text, names), 30000)}`).join('\n\n').slice(0, 150000);
+  const req = `These are real ${TYPES[(info && info.type) || 'collections'] || 'collections'} phone calls (India). Learn how the agent talks: greeting, introduction, identity check, how it explains the reason for the call, negotiation, objection handling, closing, and the exact words and phrases that worked with customers.
+Write rules for a new voice agent for ${clip(info && info.client, 80) || 'the client'}, in this structure:
+${skeleton.sections.map(s => `- ${s.id}: ${s.title}`).join('\n')}
+Each rule: one short instruction the agent follows, with example phrases in quotes where they help. Say whether the calls show it worked (the customer agreed, stayed or gave a date) or did not (the customer refused, got angry or hung up). Write "worked" false only to warn against a pattern.
+Replace every customer name with {{customer_name}} and any amount or date with {{amount}} / {{due_date}}. Never copy personal details. Never include threats, coercion, or talk of the debt with anyone but the customer.
+Reply with only JSON: {"greeting": "first line the agent says, or empty", "rules": [{"section": "section id", "title": "", "text": "", "worked": true, "evidence": "a short quote from the calls, max 160 characters", "call": "call name"}]}
+
+CALLS:
+${body}`;
+  const r = await llm.json(req, { maxTokens: 12000, timeoutMs: 360000, signal });
+  const d = r.data || {}, ids = new Set(skeleton.sections.map(s => s.id));
+  const rules = (d.rules || []).filter(x => x && String(x.text || '').trim()).slice(0, 80).map(x => {
+    const text = String(x.text).trim(), section = ids.has(x.section) ? x.section : ids.has(slug(x.section)) ? slug(x.section) : skeleton.sections[0].id;
+    return { section, title: clip(x.title || 'From calls', 80), text, worked: x.worked !== false, evidence: clip(maskTranscript(x.evidence || '', names), 200), call: clip(x.call, 120),
+      category: categoryOf({ section, title: x.title, text }), flag: coercive(text) };
+  });
+  return { rules, greeting: coercive(d.greeting) ? '' : clip(d.greeting, 600), masked: true, provider: r.provider };
+}
+
+module.exports = { maskTranscript, fromTranscripts, coercive, TYPES, slug, deriveSkeleton, extractRules, mergeSection, pickBestSection, bestModules, refineRule, refineWithAnswers, bucketWording, libraryFromDocs, splitBySkeleton,
   CATEGORY_T, categoryOf, adaptRules, recommend, localFit, agentProfile, normProfile, clientBrief, WEAK };

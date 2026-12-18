@@ -635,5 +635,29 @@ r.patch('/agents/:id', h(async (req, res) => {
   res.json(a);
 }));
 
+// Sarvam tools of an agent's UAT agent: the fields Sarvam accepts, their current values, and a
+// dry-run-first write. Only the UAT agent is ever written, and nothing is committed here.
+const sarvamTools = require('../lib/sarvamTools');
+async function uatOf(id) {
+  const a = await loadAgent(id);
+  const uat = a.uatAgentId ? await db.get('agents', a.uatAgentId) : null;
+  return { a, uat };
+}
+r.get('/agents/:id/sarvam-tools', h(async (req, res) => {
+  const { a, uat } = await uatOf(req.params.id);
+  const d = await sarvamTools.discover();
+  res.json({ ...d, agent: { id: a.id, name: a.name }, uat: uat ? { id: uat.id, name: uat.name } : null, current: uat && uat.sarvamAppId ? await sarvamTools.current(uat.sarvamAppId) : null });
+}));
+r.post('/agents/:id/sarvam-tools', h(async (req, res) => {
+  if (!can(req.user, 'approve')) throw fail(403, 'Only approvers and admins can change Sarvam agents.');
+  const { uat } = await uatOf(req.params.id);
+  if (!uat || !uat.sarvamAppId) throw fail(409, 'Link a UAT agent to this agent first (agent settings). Tools are written to the UAT agent only.');
+  const { patch, dryRun, previewed } = req.body || {};
+  if (!dryRun && !previewed) throw fail(409, 'Run the preview (dry run) first.');
+  const out = await sarvamTools.write(uat.sarvamAppId, patch, !!dryRun);
+  if (!dryRun) await audit(req.user, 'sarvam.tools', { agent: req.params.id, uat: uat.id, fields: Object.keys(patch || {}) });
+  res.json({ ok: true, dryRun: !!dryRun, uat: { id: uat.id, name: uat.name }, result: out });
+}));
+
 module.exports = r;
 module.exports.pullFromSarvam = pullFromSarvam;
