@@ -8,6 +8,9 @@
 // service (Render deploys main). Merge it into main whenever you want the library in main.
 // Without a token (your own computer), the files are read from and written to this folder; commit
 // them like any other change.
+// On Vercel many instances run side by side and their disk is read-only, so the library lives in the database
+// there. It starts as a copy of the GitHub branch (with GITHUB_TOKEN) or of the files deployed with the app;
+// after that the database is the library, and saves are not committed to GitHub.
 const fs = require('fs');
 const path = require('path');
 const config = require('../config');
@@ -15,6 +18,7 @@ const config = require('../config');
 const DIR = 'library';
 const ROOT = path.join(__dirname, '..', '..');
 const gh = () => !!(config.github.token && config.github.repo);
+let table = null;            // the database copy (Vercel only)
 let docs = new Map();        // id -> module doc
 let shas = new Map();        // repo path -> blob sha (GitHub mode)
 let queue = Promise.resolve();
@@ -83,7 +87,16 @@ function loadLocal() {
 }
 
 // seed: modules found in the old database store, copied in once when the library is empty.
-async function init(seed) {
+async function init(seed, dbTable) {
+  if (dbTable) {
+    table = dbTable; loadFailed = false; lastError = null;
+    if (!(await table.list()).length) {
+      const from = gh() ? await loadGitHub() : loadLocal();
+      for (const d of [...from.values(), ...(seed || [])]) await table.seed(d);
+      console.log(`[library] copied ${from.size} file(s) from ${gh() ? 'GitHub' : DIR} into the database`);
+    }
+    return;
+  }
   try { docs = gh() ? await loadGitHub() : loadLocal(); loadFailed = false; }
   catch (e) {
     // Start anyway (agents and prompts still work); the library shows the error and refuses saves.
@@ -124,14 +137,15 @@ function writeLocal(file, d) {
 // Writes go one at a time, so two saves never race on the same file's sha.
 const serial = fn => { const run = queue.then(fn, fn); queue = run.catch(() => { }); return run; };
 
-async function get(id) { const d = docs.get(id); return d ? clone(d) : null; }
+async function get(id) { if (table) return table.get(id); const d = docs.get(id); return d ? clone(d) : null; }
 // kind: 'module' (rule sets) or 'skeleton' (section structure per agent type).
-async function list(kind = 'module') { return [...docs.values()].filter(d => kindOf(d) === kind).map(clone).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))); }
+async function list(kind = 'module') { return (table ? await table.list() : [...docs.values()]).filter(d => kindOf(d) === kind).map(clone).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))); }
 async function put(doc) {
   if (!doc.id) throw new Error('doc.id required');
   if (loadFailed) throw err(`${lastError}. Restart the service once GitHub is reachable.`);
   doc.updatedAt = new Date().toISOString();
   doc.createdAt = doc.createdAt || doc.updatedAt;
+  if (table) { await table.put(clone(doc)); return doc; }
   const d = clone(doc), file = fileOf(d);
   await serial(async () => {
     try { if (gh()) await writeGitHub(file, d); else writeLocal(file, d); lastError = null; }
@@ -141,6 +155,7 @@ async function put(doc) {
   return doc;
 }
 async function del(id) {
+  if (table) { await table.del(id); return; }
   const d = docs.get(id); if (!d) return;
   if (loadFailed) throw err(`${lastError}. Restart the service once GitHub is reachable.`);
   const file = fileOf(d);
@@ -153,6 +168,6 @@ async function del(id) {
   });
   docs.delete(id);
 }
-const status = () => ({ kind: gh() ? 'github' : 'local-files', repo: gh() ? config.github.repo : null, branch: gh() ? config.github.branch : null, path: DIR, modules: [...docs.values()].filter(d => kindOf(d) === 'module').length, loaded: !loadFailed, lastError });
+const status = () => (table ? { kind: 'database', repo: null, branch: null, path: null, modules: null, loaded: true, lastError: null } : { kind: gh() ? 'github' : 'local-files', repo: gh() ? config.github.repo : null, branch: gh() ? config.github.branch : null, path: DIR, modules: [...docs.values()].filter(d => kindOf(d) === 'module').length, loaded: !loadFailed, lastError });
 
 module.exports = { init, get, list, put, del, status };

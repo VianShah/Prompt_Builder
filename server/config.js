@@ -1,4 +1,5 @@
 require('dotenv').config();
+const crypto = require('crypto');
 
 const list = (v, d = '') => (v || d).split(',').map(s => s.trim()).filter(Boolean);
 
@@ -11,10 +12,21 @@ function parseUsers(raw) {
   }).filter(u => u.email && u.password);
 }
 
+const onVercel = !!process.env.VERCEL;
+// Vercel's Neon integration sets DATABASE_URL; its Supabase integration sets POSTGRES_URL.
+const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+const DEV_SECRET = 'dev-only-secret-change-me';
+// This repo's dev secret is public, so it must never sign real sessions. On Vercel, without SESSION_SECRET,
+// the key is derived from the database address, which holds a password (changing it signs everyone out).
+const sessionSecret = process.env.SESSION_SECRET
+  || (onVercel && databaseUrl ? crypto.createHash('sha256').update('pb-session:' + databaseUrl).digest('hex') : DEV_SECRET);
+
 module.exports = {
+  onVercel,
+  devSecret: sessionSecret === DEV_SECRET,
   port: Number(process.env.PORT || 3002),
-  databaseUrl: process.env.DATABASE_URL || '',
-  sessionSecret: process.env.SESSION_SECRET || 'dev-only-secret-change-me',
+  databaseUrl,
+  sessionSecret,
   // The FDE / GTM engineer who builds an agent also reviews and approves it. Set SELF_APPROVE=false to
   // require a second person (the author then can't approve their own version or module).
   selfApprove: process.env.SELF_APPROVE !== 'false',

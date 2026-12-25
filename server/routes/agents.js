@@ -5,6 +5,7 @@ const ai = require('../lib/aiTasks');
 const sarvam = require('../lib/sarvam');
 const sarvamRest = require('../lib/sarvamRest');
 const pushLib = require('../lib/sarvamPush');
+const jobs = require('../lib/jobs');
 const PB = require('../../shared/blocks');
 const { uid, now, h, fail, audit, can } = { ...require('../lib/util'), can: require('../auth').can };
 
@@ -204,15 +205,18 @@ r.post('/agents/pull-prompts', h(async (req, res) => {
 
 // "Load all prompts": reads EVERY agent's prompt and versions from Sarvam, including agents that only
 // exist in Sarvam. It runs in the background (two agents at a time) and the page polls for progress, so
-// a long run isn't cut off by the host's request time limit. One job at a time.
-let pullJob = null;
-async function runPullJob(job, agents, user) {
-  const queue = [...agents];
+// a long run isn't cut off by the host's request time limit. One job at a time (see lib/jobs.js).
+const PULL_JOB = 'pull-all';
+jobs.register(PULL_JOB, async (job, ctx) => {
+  const user = job._user, queue = job._agentIds.filter(id => !job._finished.includes(id));
+  job.current = [];
   const worker = async () => {
-    while (queue.length && job.state === 'running') {
-      const a = queue.shift();
+    while (queue.length && job.state === 'running' && !ctx.stopped() && !ctx.outOfTime()) {
+      const a = await db.get('agents', queue.shift());
+      if (!a) { job.done++; continue; } // deleted since the job started
       job.current.push(a.name);
       try {
+        if (!(await ctx.attempt(a.id))) throw new Error('Took too long. Import this agent on its own.');
         const x = await pullFromSarvam(a, user);
         x.changed ? job.imported++ : job.unchanged++;
         if (x.warning) job.errors.push(`${a.name}: ${x.warning}`);
@@ -223,25 +227,28 @@ async function runPullJob(job, agents, user) {
         if (['sarvam_off', 'sarvam_no_token', 'sarvam_token'].includes(e.code)) { job.state = 'stopped'; job.stopped = m; } // same failure for every agent
       }
       job.current = job.current.filter(n => n !== a.name);
+      job._finished.push(a.id);
       job.done++;
+      await ctx.save();
     }
   };
   try { await Promise.all([worker(), worker()]); } catch (e) { job.state = 'stopped'; job.stopped = e.message; }
+  if (job.state === 'running' && job.done < job.total) return; // out of time: carries on at the next status request
   if (job.state === 'running') job.state = 'done';
   job.finishedAt = now();
-}
+});
 r.post('/agents/pull-all/start', h(async (req, res) => {
   if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot import prompts.');
-  if (pullJob && pullJob.state === 'running') return res.json(pullJob);
+  const cur = await jobs.status(PULL_JOB);
+  if (cur && cur.state === 'running') return res.json(cur);
   const st = await sarvam.status();
   if (!st.hasToken || st.expired) throw fail(409, 'Connect Sarvam first: prompts are read through the Sarvam sign-in.');
   const agents = await db.list('agents');
-  pullJob = { id: uid(), state: 'running', startedAt: now(), total: agents.length, done: 0, imported: 0, unchanged: 0, failed: 0, current: [], errors: [], by: req.user.email };
-  runPullJob(pullJob, agents, req.user);
-  await audit(req.user, 'agents.pull_all', { total: agents.length });
-  res.json(pullJob);
+  const { created, job } = await jobs.start(PULL_JOB, PULL_JOB, { total: agents.length, done: 0, imported: 0, unchanged: 0, failed: 0, current: [], errors: [], _agentIds: agents.map(a => a.id), _finished: [] }, { user: req.user });
+  if (created) await audit(req.user, 'agents.pull_all', { total: agents.length });
+  res.json(job);
 }));
-r.get('/agents/pull-all/status', h(async (req, res) => res.json(pullJob || { state: 'idle' })));
+r.get('/agents/pull-all/status', h(async (req, res) => res.json((await jobs.status(PULL_JOB)) || { state: 'idle' })));
 
 r.post('/agents/:id/pull', h(async (req, res) => {
   if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot import prompts.');
@@ -326,7 +333,18 @@ r.get('/agents/:id/interactions/transcript', h(async (req, res) => {
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const REC_DIR = path.join(__dirname, '..', '..', 'data', 'recordings');
+// On Vercel only the temp folder can be written, and it is small.
+const REC_DIR = config.onVercel ? path.join(require('os').tmpdir(), 'recordings') : path.join(__dirname, '..', '..', 'data', 'recordings');
+const REC_KEEP = config.onVercel ? 20 : 150;
+// Vercel limits a response to 4.5 MB, so there a player's open-ended range request gets one part at a time
+// (players then ask for the next part).
+const REC_PART = 4e6;
+function capRange(req, size) {
+  const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
+  if (!m || Number(m[1]) >= size) return; // suffix or invalid ranges: handled by sendFile
+  const from = Number(m[1]), to = Math.min(m[2] ? Number(m[2]) : size - 1, from + REC_PART - 1);
+  req.headers.range = `bytes=${from}-${to}`;
+}
 const recPending = new Map();
 r.get('/agents/:id/interactions/audio', h(async (req, res) => {
   const a = await loadAgent(req.params.id);
@@ -336,17 +354,18 @@ r.get('/agents/:id/interactions/audio', h(async (req, res) => {
     if (!recPending.has(file)) recPending.set(file, (async () => {
       if (!sarvamRest.enabled()) {
         const missing = [['SARVAM_API_KEY', config.sarvam.apiKey], ['SARVAM_ORG_ID', config.sarvam.orgId], ['SARVAM_WORKSPACE_ID', config.sarvam.workspaceId]].filter(([, v]) => !v).map(([k]) => k);
-        throw fail(502, `Recordings need ${missing.join(', ')} in the server's environment settings (on Render: the service's Environment page). Calls and transcripts work without ${missing.length === 1 ? 'it' : 'them'}; the audio doesn't.`);
+        throw fail(502, `Recordings need ${missing.join(', ')} in the server's environment settings (the project's environment variables). Calls and transcripts work without ${missing.length === 1 ? 'it' : 'them'}; the audio doesn't.`);
       }
       const rec = await sarvamRest.recording(a.sarvamAppId, iid);
       fs.mkdirSync(REC_DIR, { recursive: true });
       fs.writeFileSync(file + '.part', rec.data); fs.renameSync(file + '.part', file);
       const all = fs.readdirSync(REC_DIR).filter(f => f.endsWith('.wav')).map(f => ({ f, t: fs.statSync(path.join(REC_DIR, f)).mtimeMs })).sort((x, y) => y.t - x.t);
-      all.slice(150).forEach(x => { try { fs.unlinkSync(path.join(REC_DIR, x.f)); } catch (_) { } }); // keep the 150 most recent
+      all.slice(REC_KEEP).forEach(x => { try { fs.unlinkSync(path.join(REC_DIR, x.f)); } catch (_) { } }); // keep the most recent
     })().finally(() => recPending.delete(file)));
     await recPending.get(file);
   }
   res.set('Cache-Control', 'private, max-age=3600');
+  if (config.onVercel && req.headers.range) capRange(req, fs.statSync(file).size);
   res.sendFile(file, { headers: { 'Content-Type': 'audio/wav' } });
 }));
 

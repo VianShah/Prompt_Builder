@@ -51,6 +51,20 @@ There is no Kollect connection. Going live commits a new Sarvam version, and the
 
 The database starts empty and its table is created on first start. To bring over local work, see "Copy your local data to Render".
 
+## Deploy on Vercel
+
+`vercel.json` publishes `web/` and `shared/` as static files and runs the server as one function (`api/index.js`). Keep the project's Root Directory at the repo root.
+
+1. Import the repo. In the project's **Storage** tab, create a Postgres database (Neon, for example) and connect it. It must set `DATABASE_URL` or `POSTGRES_URL`.
+2. Under **Settings > Environment Variables**, add `BUILDER_USERS`, `SARVAM_LLM_API_KEY`, `SARVAM_API_KEY`, `SARVAM_ORG_ID` and `SARVAM_WORKSPACE_ID`. `SESSION_SECRET` is recommended; without it, the sign-in key is derived from the database address.
+3. Redeploy. `/healthz` names any required setting that is still missing.
+
+What differs from Render:
+
+- **Background jobs** (Import all prompts, Learn from agents, spreading a fix) work in turns of up to 5 minutes. Progress is in the database, and the open page keeps the job going. If you close the page, the job carries on when you open it again.
+- **Module library** lives in the database. It starts as a copy of the `module-library` branch if `GITHUB_TOKEN` is set, else of `library/`. Later saves are not committed to GitHub.
+- **Sarvam sign-in** uses the same three steps as on Render, below.
+
 ## Connecting Sarvam on Render
 
 Sarvam's sign-in only returns to `localhost` unless Sarvam has allow-listed the address, so the normal **Connect Sarvam** button fails on a Render URL. On any address that isn't localhost, the Agents page shows a three-step sign-in that needs no allow-listing:
@@ -160,7 +174,8 @@ npm run dev                   # http://localhost:3002
 
 ```
 server/
-  index.js            Express app, auth gate, static files
+  app.js              Express app, auth gate, static files (used by index.js and api/index.js)
+  index.js            Starts the app (npm start)
   config.js           Env (users, Sarvam, LLMs)
   db.js               Document store: Postgres (docs table, jsonb) or a JSON file locally
   auth.js             Signed-cookie sessions; roles editor/approver/admin
@@ -168,6 +183,7 @@ server/
   lib/sarvamRest.js   Sarvam analytics REST (calls, transcripts, recordings)
   lib/llm.js          Claude (Bedrock) → GLM 5 → Gemini JSON completions with fallback (LLM_ORDER)
   lib/libraryStore.js Module library as JSON files in git (GitHub API on Render, local files otherwise)
+  lib/jobs.js         Background jobs that carry on after a restart or a cut-off
   lib/aiTasks.js      Prompts for mapping, drafting, review, KB, import grouping (+ rule fallbacks)
   routes/agents.js    Refresh, load prompts, calls, import
   routes/prompts.js   Prompts, versions, approvals, go-live, push, audit

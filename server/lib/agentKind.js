@@ -10,6 +10,8 @@ const DESC = {
   sales: { t: 'sales', agent: 'sales voice agent', domain: 'credit cards and lending products in India, multilingual phone calls', call: 'sales call' },
 };
 const middleware = (req, res, next) => als.run({ type: 'collections' }, next);
+// Run fn as if in a request about this type of agent (background jobs).
+const runAs = (type, fn) => als.run({ type: DESC[type] ? type : 'collections' }, fn);
 function set(type) { const s = als.getStore(); if (s && DESC[type]) s.type = type; }
 const kind = () => DESC[(als.getStore() || {}).type] || DESC.collections;
 // From a prompt (its own type, else its agent's).
@@ -20,4 +22,4 @@ async function fromPrompt(p) {
   return kind();
 }
 async function fromAgent(a) { set((a && a.agentType) || 'collections'); return kind(); }
-module.exports = { middleware, set, kind, fromPrompt, fromAgent, DESC };
+module.exports = { middleware, runAs, set, kind, fromPrompt, fromAgent, DESC };

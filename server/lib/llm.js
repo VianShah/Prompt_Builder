@@ -4,6 +4,8 @@
 const config = require('../config');
 
 const TIMEOUT_MS = 90000;
+// A Vercel function ends after 300 seconds, so a single AI call gives up before that and reports it.
+const MAX_MS = config.onVercel ? 240000 : Infinity;
 
 function parseJSON(text) {
   const t = String(text || '').trim();
@@ -22,7 +24,7 @@ const cancelled = () => Object.assign(new Error('Stopped.'), { code: 'cancelled'
 async function withTimeout(fn, ms, outer) {
   if (outer && outer.aborted) throw cancelled();
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), ms || TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), Math.min(ms || TIMEOUT_MS, MAX_MS));
   const onAbort = () => ctl.abort();
   if (outer) outer.addEventListener('abort', onAbort, { once: true });
   try { return await fn(ctl.signal); }

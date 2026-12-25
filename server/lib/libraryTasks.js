@@ -64,11 +64,14 @@ function splitAtHeadings(T, max) {
   if (cur) parts.push(cur);
   return parts;
 }
-async function extractRules({ skeleton, agent, client, text, signal }) {
+// A long prompt is read in parts. A background job passes `saved` (kept with the job) and `beforePart`, so a run
+// that is cut off carries on from the next part; beforePart returning false means "stop here for now" (null).
+async function extractRules({ skeleton, agent, client, text, signal, saved, beforePart }) {
   const T = String(text || '').slice(0, 150000), parts = splitAtHeadings(T, EXTRACT_PART);
   const ids = new Set(skeleton.sections.map(s => s.id));
-  let rules = [], provider = null;
-  for (let n = 0; n < parts.length; n++) {
+  let rules = (saved && saved.rules) || [], provider = null;
+  for (let n = (saved && saved.next) || 0; n < parts.length; n++) {
+    if (beforePart && !(await beforePart(n))) return null;
     const req = `Split this voice agent's prompt into RULES and place each in a section of the standard structure below.
 A rule is one self-contained instruction or step (a short paragraph or a few lines). Keep the agent's wording and language exactly (Hindi stays Hindi), but replace the client's company name with [[client_name]], the agent's own name with [[agent_name]], and other client-only fixed facts (product names, helpline numbers, fees) with [[snake_case]] placeholders. Keep {{call_variables}} exactly as written. Remove references to the prompt's own numbering ("as in rule 7").
 Cover the whole ${parts.length > 1 ? 'part' : 'prompt'}: every instruction ends up in exactly one rule. Skip only headings.
@@ -89,6 +92,7 @@ Reply with only JSON: {"rules": [{"section": "section id", "title": "", "text": 
     rules = rules.concat(((r.data && r.data.rules) || []).filter(x => x && String(x.text || '').trim()).map(x => ({
       section: ids.has(x.section) ? x.section : skeleton.sections[0].id, title: clip(x.title || 'Rule', 80), text: String(x.text).trim(),
     })));
+    if (saved) Object.assign(saved, { rules, next: n + 1 });
   }
   return { rules: rules.slice(0, 200), provider, parts: parts.length };
 }

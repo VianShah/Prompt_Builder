@@ -8,6 +8,7 @@ const { uid, now, h, fail, audit, bump, clone } = require('../lib/util');
 
 const r = express.Router();
 const spread = require('../lib/spread');
+const jobs = require('../lib/jobs');
 const kind = require('../lib/agentKind');
 // Load a prompt and note its agent type (collections / sales) for the AI instructions.
 const getPrompt = async id => { const p = await db.get('prompts', id); if (p) await kind.fromPrompt(p); return p; };
@@ -429,21 +430,21 @@ async function shareFix(p, base, it, before, after, user) {
 r.get('/feedback/:id/spread', h(async (req, res) => {
   const it = await loadItem(req.params.id);
   if (!it.spread) throw fail(409, 'This fix is not marked for every agent.');
-  res.json({ module: { id: it.spread.moduleDocId, moduleId: it.spread.moduleId, v: it.spread.v, updated: it.spread.updated }, agents: await spread.candidates(it), job: spread.jobs[it.id] || null });
+  res.json({ module: { id: it.spread.moduleDocId, moduleId: it.spread.moduleId, v: it.spread.v, updated: it.spread.updated }, agents: await spread.candidates(it), job: await jobs.status(spread.jobId(it.id)) });
 }));
 // Apply it to the chosen agents: each gets a draft with the fix worked into its own wording.
 r.post('/feedback/:id/spread', h(async (req, res) => {
   if (!can(req.user, 'approve')) throw fail(403, 'Only approvers choose which agents get a fix.');
   const it = await loadItem(req.params.id);
   if (!it.spread) throw fail(409, 'This fix is not marked for every agent.');
-  if (spread.jobs[it.id] && spread.jobs[it.id].state === 'running') return res.json(spread.jobs[it.id]);
+  const cur = await jobs.status(spread.jobId(it.id));
+  if (cur && cur.state === 'running') return res.json(cur);
   const allowed = new Set((await spread.candidates(it)).map(a => a.id));
   const ids = ((req.body || {}).agentIds || []).filter(id => allowed.has(id));
   if (!ids.length) throw fail(400, 'Pick at least one agent.');
-  spread.jobs[it.id] = { state: 'running', total: ids.length, done: 0, results: [], startedAt: now(), by: req.user.email };
-  spread.run(it, ids, req.user).catch(e => Object.assign(spread.jobs[it.id], { state: 'failed', error: e.message }));
-  res.json(spread.jobs[it.id]);
+  const { job } = await jobs.start(spread.jobId(it.id), 'spread', { total: ids.length, done: 0, results: [], _itemId: it.id, _agentIds: ids }, { user: req.user, agentType: kind.kind().t });
+  res.json(job);
 }));
-r.get('/feedback/:id/spread/status', h(async (req, res) => res.json(spread.jobs[req.params.id] || { state: 'idle' })));
+r.get('/feedback/:id/spread/status', h(async (req, res) => res.json((await jobs.status(spread.jobId(req.params.id))) || { state: 'idle' })));
 
 module.exports = r;

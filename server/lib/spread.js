@@ -10,6 +10,7 @@ const mt = require('./moduleTasks');
 const ai = require('./aiTasks');
 const { agentText } = require('./agentText');
 const { saveOnTop } = require('./versions');
+const jobs = require('./jobs');
 const { uid, now, audit } = require('./util');
 
 const norm = s => String(s || '').replace(/<!--.*?-->/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -93,15 +94,18 @@ async function candidates(item) {
   return out.sort((x, y) => (y.usesRule + y.sameWording) - (x.usesRule + x.sameWording) || x.name.localeCompare(y.name));
 }
 
-// Apply the fix to the chosen agents, one at a time (background job; progress in jobs[itemId]).
-const jobs = {};
-async function run(item, agentIds, user) {
-  const J = jobs[item.id];
+// Apply the fix to the chosen agents, one at a time (background job, see lib/jobs.js).
+const jobId = itemId => `spread:${itemId}`;
+async function work(J, ctx) {
+  const user = J._user, agentIds = J._agentIds, item = await db.get('feedback', J._itemId);
   const mod = await db.get('modules', item.spread.moduleDocId);
   const rules = (mod.rules || []).map(r => ({ id: r.id, title: r.title, slot: r.slot, text: r.text }));
   for (const id of agentIds) {
+    if (J.results.some(x => x.id === id)) continue; // done before the job was cut off
+    if (ctx.stopped() || ctx.outOfTime()) return;
     const res = { id, at: now() };
     try {
+      if (!(await ctx.attempt(id))) throw new Error('Took too long. Apply this fix by hand.');
       const a = await agentText(id);
       res.name = a.agent.name;
       const loc = await mt.moduleLocate(a.text, rules, { topic: item.text, variables: a.variables });
@@ -121,9 +125,12 @@ async function run(item, agentIds, user) {
     J.results.push(res); J.done++;
     const fresh = await db.get('feedback', item.id);
     if (fresh && fresh.spread) { fresh.spread.done = { ...(fresh.spread.done || {}), [id]: res }; await db.put('feedback', fresh); }
+    await ctx.save();
   }
   J.state = 'done'; J.finishedAt = now();
   await audit(user, 'fix.spread', { item: item.id, module: mod.moduleId, agents: agentIds.length, drafts: J.results.filter(r => r.result === 'draft').length });
 }
 
-module.exports = { changedPassages, recordSharedFix, candidates, run, jobs };
+jobs.register('spread', work);
+
+module.exports = { changedPassages, recordSharedFix, candidates, jobId };

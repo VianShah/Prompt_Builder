@@ -20,6 +20,7 @@ const lt = require('../lib/libraryTasks');
 const examples = require('../lib/examples');
 const ai = require('../lib/aiTasks');
 const { agentText, agentSource } = require('../lib/agentText');
+const jobs = require('../lib/jobs');
 const { can } = require('../auth');
 const { uid, now, h, fail, audit } = require('../lib/util');
 
@@ -150,7 +151,7 @@ r.get('/library/:type', h(async (req, res) => {
   const [sk, entries, agents] = await Promise.all([skeletonFor(type), entriesOf(type), agentsOf(type)]);
   const best = await bestSectionsOf(type);
   const bestSections = Object.values(best).map(b => ({ ...bestSectionView(b.latest), approved: bestSectionView(b.approved) }));
-  res.json({ type, skeleton: sk, entries: entries.map(m => entryView(m, agents)), bestSections, builtins: builtinsFor(type, sk, {}), agents, job: jobs[type] || null, categories: lt.CATEGORY_T });
+  res.json({ type, skeleton: sk, entries: entries.map(m => entryView(m, agents)), bestSections, builtins: builtinsFor(type, sk, {}), agents, job: await jobs.status(libJob(type)), categories: lt.CATEGORY_T });
 }));
 
 // What a job may learn from: only the agents ticked as best practice, never "everything".
@@ -191,7 +192,8 @@ r.put('/library/:type/skeleton', h(async (req, res) => {
 }));
 
 // ---------- bulk extract: every agent of the type -> rules -> merged per section -> draft entries ----------
-const jobs = {};
+// One job per type: learning from agents, or later-bucket wording on its own (see lib/jobs.js).
+const libJob = type => `library:${type}`;
 async function saveGroup(type, sk, sec, g, members, user) {
   const agents = [...new Map(members.map(m => [m.agentId, { id: m.agentId, name: m.agent }])).values()];
   const existing = (await entriesOf(type)).find(m => m.section === sec.id && norm(m.title) === norm(g.title));
@@ -212,113 +214,134 @@ async function saveGroup(type, sk, sec, g, members, user) {
     owner: user.email, history: [{ at: now(), by: user.email, action: 'extracted', note: `From ${[...new Map(members.map(m => [m.agentId, `${m.agent}${m.version ? ` (Sarvam v${m.version})` : ''}`])).values()].join(', ')}` }] });
   return true;
 }
-const ctls = {}; // type -> AbortController of the running job (Stop cuts the request in flight)
-const stopped = J => J.cancel || (ctls[J.type] && ctls[J.type].signal.aborted);
-async function runExtract(type, user) {
-  const J = jobs[type], signal = ctls[type].signal;
-  const sk = await skeletonOf(type);
-  const agents = await pickedAgents(type); // only the ticked agents
-  J.agents = agents.map(a => a.name); J.used = [];
-  J.total = agents.length + sk.sections.length + (type === 'collections' ? 1 : 0); J.done = 0;
-  const pool = [];
-  for (const a of agents) {
-    if (stopped(J)) return finishStopped(J, user, type);
+// It can be cut off and carried on: the agents, the structure, the rules read so far and the position in
+// both lists are kept in the job.
+async function runExtract(J, ctx) {
+  const type = J.type, user = J._user, signal = ctx.signal;
+  if (!J._agents) {
+    J._sk = await skeletonOf(type);
+    J._agents = (await pickedAgents(type)).map(a => ({ id: a.id, name: a.name, client: a.client, bucket: a.bucket })); // only the ticked agents
+    J._pool = []; J._agentAt = 0; J._sectionAt = 0;
+    J.agents = J._agents.map(a => a.name); J.used = [];
+    J.total = J._agents.length + J._sk.sections.length + (type === 'collections' ? 1 : 0); J.done = 0;
+  }
+  const sk = J._sk, agents = J._agents, pool = J._pool;
+  for (; J._agentAt < agents.length; J._agentAt++, J.done++, await ctx.save()) {
+    const a = agents[J._agentAt];
+    if (ctx.stopped()) return finishStopped(J, ctx);
+    if (ctx.outOfTime()) return;
     J.step = `Reading ${a.name}`;
     try {
-      const t = await agentSource(a.id, { signal });
-      J.used.push({ agent: a.name, version: t.version, newest: t.newest, latest: t.latest, chosen: t.chosen, via: t.via });
-      if (t.note) J.errors.push(`${a.name}: ${t.note}`);
-      const out = await lt.extractRules({ skeleton: sk, agent: a.name, client: a.client, text: t.text, signal });
+      // The text is read once and kept, so every part comes from the same version.
+      const cur = J._cur = J._cur && J._cur.id === a.id ? J._cur : { id: a.id, src: null, parts: { rules: [], next: 0 } };
+      const first = !cur.src;
+      if (first) { const { agent: _, ...src } = await agentSource(a.id, { signal }); cur.src = src; }
+      const t = cur.src;
+      if (first) J.used.push({ agent: a.name, version: t.version, newest: t.newest, latest: t.latest, chosen: t.chosen, via: t.via });
+      if (first && t.note) J.errors.push(`${a.name}: ${t.note}`);
+      const out = await lt.extractRules({ skeleton: sk, agent: a.name, client: a.client, text: t.text, signal, saved: cur.parts, beforePart: async n => {
+        if (ctx.outOfTime()) return false;
+        if (!(await ctx.attempt(`agent:${a.id}:${n}`))) throw new Error('Took too long, skipped.');
+        return true;
+      } });
+      if (!out) return; // out of time
       // Safety net: whatever the AI left of this lender's names, links or numbers becomes a placeholder.
       const names = examples.namesOf({ name: a.name, cfg: { client: { name: a.client || '' } } }, { name: a.name, client: a.client }, t.text);
       const clean = txt => examples.anonymise(txt, names).replace(/\[client\]/g, '[[client_name]]').replace(/\[agent name\]/g, '[[agent_name]]');
       out.rules.forEach(x => pool.push({ ...x, text: clean(x.text), agent: a.name, agentId: a.id, version: t.version, bucket: a.bucket || 'b1', best: true })); J.read++;
     }
-    catch (e) { if (e.code === 'cancelled') return finishStopped(J, user, type); J.errors.push(`${a.name}: ${e.publicMessage || e.message}`); }
-    J.done++;
+    catch (e) { if (e.code === 'cancelled') return finishStopped(J, ctx); J.errors.push(`${a.name}: ${e.publicMessage || e.message}`); }
   }
-  for (const sec of sk.sections) {
-    if (stopped(J)) return finishStopped(J, user, type);
+  for (; J._sectionAt < sk.sections.length; J._sectionAt++, J.done++, await ctx.save()) {
+    const sec = sk.sections[J._sectionAt];
+    if (ctx.stopped()) return finishStopped(J, ctx);
+    if (ctx.outOfTime()) return;
     J.step = `Merging ${sec.title}`;
     const rules = pool.filter(x => x.section === sec.id);
-    if (rules.length) {
+    if (rules.length && !(await ctx.attempt(`section:${sec.id}`))) J.errors.push(`${sec.title}: Took too long, skipped.`);
+    else if (rules.length) {
       try { const { groups } = await lt.mergeSection({ section: sec, rules, signal }); for (const g of groups) { if (await saveGroup(type, sk, sec, g, g.members.map(i => rules[i]), user)) J.created++; else J.updated++; } }
-      catch (e) { if (e.code === 'cancelled') return finishStopped(J, user, type); J.errors.push(`${sec.title}: ${e.publicMessage || e.message}`); }
+      catch (e) { if (e.code === 'cancelled') return finishStopped(J, ctx); J.errors.push(`${sec.title}: ${e.publicMessage || e.message}`); }
       // The whole section as each agent wrote it, in its own order; the best one is kept as a draft to approve.
       const cands = [...new Set(rules.map(x => x.agentId))].map(id => { const own = rules.filter(x => x.agentId === id); return { agentId: id, agent: own[0].agent, version: own[0].version, text: own.map(x => x.text).join('\n\n') }; });
       try { J.step = `Picking the best ${sec.title}`; const pick = await lt.pickBestSection({ section: sec, candidates: cands, signal }); if (await saveBestSection(type, sec, cands, pick, user)) J.bestSaved = (J.bestSaved || 0) + 1; }
-      catch (e) { if (e.code === 'cancelled') return finishStopped(J, user, type); J.errors.push(`Best ${sec.title}: ${e.publicMessage || e.message}`); }
+      catch (e) { if (e.code === 'cancelled') return finishStopped(J, ctx); J.errors.push(`Best ${sec.title}: ${e.publicMessage || e.message}`); }
     }
-    J.done++;
   }
-  if (type === 'collections') { J.step = 'Writing later-bucket wording'; await runBucketWording(type, J, new Set(agents.map(a => a.id))); J.done++; }
-  if (stopped(J)) return finishStopped(J, user, type);
+  if (type === 'collections') { J.step = 'Writing later-bucket wording'; if (!(await runBucketWording(J, ctx, new Set(agents.map(a => a.id))))) return ctx.stopped() ? finishStopped(J, ctx) : undefined; J.done++; }
   J.state = 'done'; J.step = ''; J.finishedAt = now();
   await audit(user, 'library.extract', { type, agents: J.read, created: J.created, updated: J.updated, errors: J.errors.length });
 }
-async function finishStopped(J, user, type) {
+async function finishStopped(J, ctx) {
+  if (ctx.lost()) return; // another instance carries on with it
   J.state = 'stopped'; J.step = ''; J.finishedAt = now();
-  await audit(user, 'library.extract.stopped', { type, agents: J.read, created: J.created, updated: J.updated });
+  await audit(J._user, 'library.extract.stopped', { type: J.type, agents: J.read, created: J.created, updated: J.updated });
 }
 // Later-bucket wording: every extracted entry that changes with the bucket gets a version for each bucket
 // after the one it came from. Entries that read the same in every bucket are marked and skipped next time.
 const SAME_IN_EVERY_BUCKET = /identity|rpc|compliance|non.?negotiable|speech|tts|language|pronunciation|environment|input|variable|knowledge|faq|hygiene|silence/i;
-async function runBucketWording(type, J, onlyAgents) {
-  const live = PB.BUCKETS.filter(b => !b.legacy), signal = ctls[type] && ctls[type].signal;
+// True when every entry is done; false when stopped or out of time.
+async function runBucketWording(J, ctx, onlyAgents) {
+  const type = J.type, tried = J._worded = J._worded || [];
+  const live = PB.BUCKETS.filter(b => !b.legacy), signal = ctx.signal;
   const levers = PB.LEVERS.map(l => ({ ...l, fromBucket: (live.find(b => b.heat >= l.from) || live[0]).short }));
   const picked = onlyAgents || new Set((await agentsOf(type)).filter(a => a.bestPractice).map(a => a.id));
   // Only entries learned from the ticked agents.
-  const todo = (await entriesOf(type)).filter(m => m.origin === 'extracted' && !m.bucketSame && !Object.keys(m.byBucket || {}).length && (m.sourceAgents || []).some(a => picked.has(a.id)));
-  J.wordingTotal = todo.length; J.worded = 0; J.wordingSame = 0;
+  const todo = (await entriesOf(type)).filter(m => m.origin === 'extracted' && !m.bucketSame && !Object.keys(m.byBucket || {}).length && (m.sourceAgents || []).some(a => picked.has(a.id)) && !tried.includes(m.id));
+  if (J.wordingTotal == null) { J.wordingTotal = todo.length; J.worded = 0; J.wordingSame = 0; }
   for (const m of todo) {
-    if (stopped(J)) return;
+    if (ctx.stopped() || ctx.outOfTime()) return false;
     const from = live.find(b => b.id === (m.fromBucket || 'b1')) || live[1];
     const rule = (m.rules && m.rules[0] && m.rules[0].text) || '';
     if (!rule.trim()) continue;
     if (SAME_IN_EVERY_BUCKET.test(`${m.section} ${m.title}`)) { await db.put('modules', { ...m, bucketSame: true }); J.wordingSame++; continue; }
     J.step = `Writing later-bucket wording: ${m.title}`;
     try {
+      if (!(await ctx.attempt(`wording:${m.id}`))) throw new Error('Took too long, skipped.');
       const out = await lt.bucketWording({ title: m.title, section: m.section, text: rule, from, buckets: live.filter(b => b.heat > from.heat), levers, signal });
       await db.put('modules', { ...m, fromBucket: from.id, bucketSame: out.same, byBucket: out.byBucket, history: [...(m.history || []), { at: now(), by: 'library', action: out.same ? 'same in every bucket' : `wording for ${Object.keys(out.byBucket).length} later buckets` }] });
       if (out.same) J.wordingSame++; else J.worded++;
-    } catch (e) { if (e.code === 'cancelled') return; J.errors.push(`${m.title}: ${e.publicMessage || e.message}`); }
+    } catch (e) { if (e.code === 'cancelled') return false; J.errors.push(`${m.title}: ${e.publicMessage || e.message}`); }
+    tried.push(m.id);
   }
+  return true;
 }
+jobs.register('library.extract', runExtract);
+jobs.register('library.wording', async (J, ctx) => {
+  if (await runBucketWording(J, ctx)) Object.assign(J, { state: 'done', step: '', done: 1, finishedAt: now() });
+  else if (ctx.stopped() && !ctx.lost()) Object.assign(J, { state: 'stopped', step: '', finishedAt: now() });
+});
+const freshJob = (type, step) => ({ type, done: 0, total: 1, read: 0, created: 0, updated: 0, errors: [], step });
+const runningJob = async type => { const j = await jobs.status(libJob(type)); return j && j.state === 'running' ? j : null; };
 r.post('/library/:type/bucket-wording/start', h(async (req, res) => {
   if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot do this.');
   const type = typeOf(req);
   if (type !== 'collections') throw fail(400, 'Bucket wording is for collections agents.');
-  if (jobs[type] && jobs[type].state === 'running') return res.json(jobs[type]);
+  const cur = await runningJob(type);
+  if (cur) return res.json(cur);
   await pickedAgents(type);
-  jobs[type] = { type, state: 'running', startedAt: now(), by: req.user.email, done: 0, total: 1, read: 0, created: 0, updated: 0, errors: [], step: 'Writing later-bucket wording' };
-  ctls[type] = new AbortController();
-  runBucketWording(type, jobs[type]).then(() => Object.assign(jobs[type], stopped(jobs[type]) ? { state: 'stopped', step: '', finishedAt: now() } : { state: 'done', step: '', done: 1, finishedAt: now() })).catch(e => Object.assign(jobs[type], { state: 'failed', error: e.publicMessage || e.message }));
-  res.json(jobs[type]);
+  res.json((await jobs.start(libJob(type), 'library.wording', freshJob(type, 'Writing later-bucket wording'), { user: req.user, agentType: type })).job);
 }));
 
 r.post('/library/:type/extract/start', h(async (req, res) => {
   if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot do this.');
   const type = typeOf(req);
-  if (jobs[type] && jobs[type].state === 'running') return res.json(jobs[type]);
+  const cur = await runningJob(type);
+  if (cur) return res.json(cur);
   if (!(await skeletonOf(type))) throw fail(409, 'Confirm the structure (skeleton) first, so rules can be placed in its sections.');
   if (!(await agentsOf(type)).some(a => a.hasPrompt)) throw fail(409, 'No agent of this type has a prompt in the builder. Load the prompts from Sarvam first.');
   await pickedAgents(type);
-  jobs[type] = { type, state: 'running', startedAt: now(), by: req.user.email, done: 0, total: 1, read: 0, created: 0, updated: 0, errors: [], step: 'Starting' };
-  ctls[type] = new AbortController();
-  runExtract(type, req.user).catch(e => { Object.assign(jobs[type], e.code === 'cancelled' ? { state: 'stopped', step: '', finishedAt: now() } : { state: 'failed', error: e.publicMessage || e.message }); });
-  res.json(jobs[type]);
+  res.json((await jobs.start(libJob(type), 'library.extract', freshJob(type, 'Starting'), { user: req.user, agentType: type })).job);
 }));
 // Stop the running build: the AI request in flight is cut off, and the job ends as "stopped". Entries
 // already saved are kept; rules read but not yet merged are dropped.
 r.post('/library/:type/extract/stop', h(async (req, res) => {
   if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot do this.');
-  const type = typeOf(req), J = jobs[type];
-  if (!J || J.state !== 'running') throw fail(409, 'Nothing is running.');
-  J.cancel = true; J.step = 'Stopping…';
-  if (ctls[type]) ctls[type].abort();
+  const J = await jobs.stop(libJob(typeOf(req)));
+  if (!J) throw fail(409, 'Nothing is running.');
   res.json(J);
 }));
-r.get('/library/:type/extract/status', h(async (req, res) => res.json(jobs[typeOf(req)] || { state: 'idle' })));
+r.get('/library/:type/extract/status', h(async (req, res) => res.json((await jobs.status(libJob(typeOf(req)))) || { state: 'idle' })));
 
 // ---------- library from documents (e.g. sales, where no agent exists yet) ----------
 r.post('/library/:type/from-docs', h(async (req, res) => {
