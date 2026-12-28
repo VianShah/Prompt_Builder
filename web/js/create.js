@@ -115,14 +115,15 @@ async function buildProposals() {
 }
 const sig = () => JSON.stringify([C.info, C.source, C.best, C.docs.length]);
 
-// Tool lines written into the prompt. Tool names follow the Sarvam platform core block; VERIFY against the agent's tool settings.
+// Tool lines written into the prompt: when to use each tool, how to call it, and what to do if it fails (Sarvam's
+// prompt guidance). Tool names follow the Sarvam platform core block; VERIFY against the agent's tool settings.
 function toolText() {
   const t = C.tools, kb = C.kb.name || `${spokenClient(C.info.client) || "client"} knowledge base`, out = [];
-  if (t.kb) out.push(`Knowledge base: when the customer asks about the product, fees, policy or any fact, call the knowledge base tool with knowledge_base "${kb}" and query set to their question in a few words. Answer only from what it returns. If it returns nothing, say the team will confirm and call back. Never guess a number.`);
+  if (t.kb) out.push(`Knowledge base query\n- When: the customer asks about the product, fees, policy or any other fact.\n- Not for: this customer's own account, greetings or payment talk. Use the call variables for those.\n- How: set knowledge_base to "${kb}" and query to one complete question that makes sense on its own.\n- Then: answer in one or two short sentences, only from what it returns.\n- If it returns nothing or fails: say the team will confirm and call back. Never guess.`);
   if (t.vm) out.push(`Voicemail and call screeners: if a voicemail greeting, an answering machine or a call screener picks up, do not mention any account, amount or due date. Say only your name and that you are calling from ${spokenClient(C.info.client) || "the lender"}, then call end_interaction.`);
-  if (t.transfer) out.push(`Human handoff: if the customer asks for a person, confirm once, then use call_transfer on the next turn (two-turn rule).`);
-  if (t.disp) out.push(`Dispositions: record exactly one disposition before the call ends.`);
-  if (t.end) out.push(`End of call: say the closing line, then call end_interaction with an empty reply text.`);
+  if (t.transfer) out.push(`call_transfer\n- When: the customer asks for a person, or disputes the loan and wants someone to handle it.\n- How: ask once if they want to be connected. When they say yes, call call_transfer in that same turn. Never say you are connecting them without calling it.\n- If it fails or nobody answers: say a team member will call back, and close.`);
+  if (t.disp) out.push(`Call outcome\n- The outcome is recorded from the conversation after the call. Make it clear before closing: the agreed date and amount, or the reason there is none.\n- Never say an outcome name aloud.`);
+  if (t.end) out.push(`end_interaction\n- When: the conversation is finished, the customer asks to end it, or a rule says to close.\n- How: call it once, with end_message set to the full closing line. Leave your reply text empty, so the line is not said twice.\n- Never call it while the customer's question is unanswered, and say nothing after it.`);
   return out;
 }
 
@@ -192,9 +193,9 @@ function stepKb() {
    <div class="card stack"><h2>Tools on the call</h2><p class="muted" style="margin:0">Each one adds its instruction to the prompt. To set the tools on the Sarvam agent itself, use Sarvam tools under Agents once the agent has a UAT agent.</p>
     ${sw("kb", "db", "Knowledge base query", "Looks up product and policy facts instead of guessing.")}
     ${sw("end", "phoneoff", "End call", "Closes the call with end_interaction after the closing line.")}
-    ${sw("vm", "voicemail", "Voicemail and call screener", "Leaves no account details with a machine or a third party.")}
-    ${sw("transfer", "forward", "Transfer to a person", "Uses call_transfer when the customer asks for a human.")}
-    ${sw("disp", "tag", "Log disposition", "Records one outcome per call.")}</div>${foot(C.props && C.builtFor === sig() ? "Next: Review" : "Build the proposals", !busy, "c-build")}`;
+    ${sw("vm", "voicemail", "Voicemail and call screener", "Leaves no account details with a machine or a third party. The voicemail message itself is a setting in Sarvam.")}
+    ${sw("transfer", "forward", "Transfer to a person", "Uses call_transfer when the customer asks for a human. Also turn on call forwarding in Sarvam: Settings → In Call Actions.")}
+    ${sw("disp", "tag", "Log disposition", "Adds {{call_disposition}}, which Sarvam fills after each call with one outcome.")}</div>${foot(C.props && C.builtFor === sig() ? "Next: Review" : "Build the proposals", !busy, "c-build")}`;
 }
 
 function stepReview() {
@@ -277,7 +278,7 @@ export const createAct = {
     yes.filter(p => !lib.skeleton.sections.some(s => s.id === p.section)).forEach(p => sections.push({ id: p.section, title: secTitle(p.section), rules: [{ text: p.text, ref: p.ref }] }));
     const tools = toolText(); if (tools.length) sections.push({ id: "tools", title: "Tools", rules: tools.map(text => ({ text })) });
     const r = await api("POST", `/library/${C.info.type}/compose`, { name: `${C.info.client} · ${C.info.agentName || "agent"}`, info: info(), greeting: C.greeting, sections,
-      sourceAgentId: C.source.kind === "agent" ? C.source.agentId : null, kb: { name: C.kb.name, facts: C.kb.facts.filter(f => f.k && f.v), faqs: C.kb.faqs },
+      sourceAgentId: C.source.kind === "agent" ? C.source.agentId : null, kb: { name: C.kb.name, facts: C.kb.facts.filter(f => f.k && f.v), faqs: C.kb.faqs }, tools: C.tools,
       issues: open.length ? [{ t: `${open.length} proposals left unanswered`, d: "They were not added. Add them from the library if needed." }] : [] });
     localStorage.removeItem(KEY); C = fresh();
     location.hash = `#/agent?prompt=${encodeURIComponent(r.promptId)}`;

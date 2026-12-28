@@ -12,6 +12,7 @@
 const crypto = require('crypto');
 const core = require('../../shared/promptcore');
 const sarvam = require('./sarvam');
+const rules = require('./sarvamRules');
 
 const stripTags = s => String(s || '').replace(/^<!--.*-->[ \t]*\n?/gm, '').trim();
 const err = (msg, code, status, extra) => Object.assign(new Error(msg), { code, status, publicMessage: msg }, extra || {});
@@ -152,7 +153,7 @@ function targetText(live, next, cfg) {
 // Plan (and, unless dryRun, apply and commit) the push. Throws coded errors the UI explains.
 // Works for an imported agent prompt (only the changed passages are sent) and for a prompt written
 // in the builder and linked to an existing Sarvam agent (its text replaces the agent's prompt).
-async function push({ agent, live, next, cfg, user, dryRun, allowDraftChanges, builtOn }) {
+async function push({ agent, live, next, cfg, user, dryRun, allowDraftChanges, builtOn, skipLanguageCheck }) {
   const appId = agent.sarvamAppId;
   const empty = { text: '', hash: hash('') };
   const read = async v => { try { return await sarvam.promptText(appId, v); } catch (e) { if (e.code === 'sarvam_shape') return empty; throw e; } };
@@ -200,8 +201,20 @@ async function push({ agent, live, next, cfg, user, dryRun, allowDraftChanges, b
   const extra = { prompt_append: append, config: Object.keys(config).length ? config : null };
   if (!edits.length && !append && !greeting && !next.configPatch) throw err('This version has no changes compared with what is in Sarvam.', 'sarvam_edit', 409);
 
+  // Lines Sarvam is known to refuse, caught here so all of them show at once (Sarvam names one per try).
+  // Lines its draft already holds are left alone. skipLanguageCheck: let Sarvam's own check decide.
+  if (!skipLanguageCheck) {
+    const lines = rules.languageLines(target, from);
+    if (lines.length) throw err(`${lines.length} line${lines.length === 1 ? ' tells' : 's tell'} the agent which language to use. Sarvam does this itself from the caller's speech, and refuses a prompt that does it too. Nothing was sent.`, 'language_rules', 409, { payload: { lines } });
+  }
+
   // Sarvam runs every check without writing anything.
-  await sarvam.editDraft(appId, edits, true, extra);
+  try { await sarvam.editDraft(appId, edits, true, extra); }
+  catch (e) {
+    const line = rules.refusedLine(e.publicMessage || e.message);
+    if (!line) throw e;
+    throw err(e.publicMessage || e.message, 'language_rules', 409, { payload: { lines: target.includes(line) ? [{ text: line, to: '' }] : [], fromSarvam: true } });
+  }
   const whole = !!append || (edits.length === 1 && edits[0].old_text === from);
   const summary = { edits: edits.length + (append ? 1 : 0), whole, greeting, settings: next.configSummary || null, chars: target.length - from.length, draftDirty, baseVersion, newestCommitted: newest };
   const cut = s => whole ? s.slice(0, 1500) + (s.length > 1500 ? '\n…' : '') : s;

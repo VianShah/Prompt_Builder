@@ -6,23 +6,51 @@ import { S, render, run } from "./app.js";
 import { A, loadAgentPage } from "./improve.js";
 import { lostBox, isStale, rebuildButton } from "./extras.js";
 
-const R = { preview: null, allowDraft: false, cmp: null, tests: null, testRun: null, svRun: null };
+const R = { check: null, checkFor: null, preview: null, allowDraft: false, cmp: null, tests: null, testRun: null, svRun: null };
 const can = act => ({ edit: ["editor", "approver", "admin"], approve: ["approver", "admin"] }[act] || []).includes((S.me || {}).role);
 const latest = () => A.p.versions[A.p.versions.length - 1];
 const enc = encodeURIComponent;
-export function resetRelease() { R.preview = null; R.allowDraft = false; R.cmp = null; R.tests = null; R.testRun = null; R.svRun = null; }
+export function resetRelease() { R.check = null; R.checkFor = null; R.preview = null; R.allowDraft = false; R.cmp = null; R.tests = null; R.testRun = null; R.svRun = null; }
+
+// ---------- Sarvam check: lines Sarvam refuses, and the variables and tools the prompt needs ----------
+const OPEN = ["draft", "pending", "approved", "rejected"];
+function loadCheck(v) {
+  const key = `${v.id}:${v.rev || 0}:${v.status}`;
+  if (R.checkFor === key) return;
+  R.checkFor = key; R.check = null;
+  api("GET", `/versions/${v.id}/sarvam-check`).then(c => { if (R.checkFor === key) { R.check = c; render(); } }).catch(() => { });
+}
+const lineList = lines => `<div class="stack" style="gap:6px;max-height:280px;overflow:auto">${lines.map(l => `<div class="prop-text">${l.to ? `<s class="muted">${esc(l.text)}</s><div>${esc(l.to)}</div>` : esc(l.text)}</div>`).join("")}</div>`;
+const removeButton = n => can("edit") ? `<button class="btn s" data-act="r-strip">Remove ${n === 1 ? "this line" : `these ${n} lines`}</button>` : "";
+function checkBox(v) {
+  if (!OPEN.includes(v.status)) return "";
+  loadCheck(v);
+  const c = R.check; if (!c) return "";
+  const n = c.language.length, row = (name, note) => `<div class="row" style="align-items:baseline;gap:8px"><code class="mono sm">${esc(name)}</code><span class="muted sm">${esc(note)}</span></div>`;
+  if (!n && !c.variables.length && !c.tools.length) return "";
+  return `${n ? `${alertBox("err", `<b>Sarvam is likely to refuse this version.</b> ${n} line${n === 1 ? " tells" : "s tell"} the agent which language to use. Sarvam follows the caller's speech itself. Set the languages on the Settings tab instead.`)}${lineList(c.language)}
+     <div class="row">${removeButton(n)}<span class="muted sm">${isDraft(v) ? "Saved in this draft." : "Saved as a new draft, which needs approval again."}</span></div>` : ""}
+    ${c.variables.length || c.tools.length ? `<details><summary>What this prompt needs in Sarvam · ${c.variables.length} variable${c.variables.length === 1 ? "" : "s"}, ${c.tools.length} tool${c.tools.length === 1 ? "" : "s"}</summary><div class="stack" style="margin-top:8px;gap:6px">
+      ${c.variables.length ? `<b class="sm">Variables</b>${c.variables.map(x => row(`{{${x.name}}}`, `${x.description} · ${x.system ? "filled by Sarvam" : x.afterCall ? "filled after the call" : "filled before the call, from your campaign file"}`)).join("")}<p class="muted sm" style="margin:0">Any that are missing are added to the agent when you push. Their default values stay empty.</p>` : ""}
+      ${c.tools.length ? `<b class="sm">Tools</b>${c.tools.map(x => row(x.name, x.note)).join("")}` : ""}</div></details>` : ""}`;
+}
+const isDraft = v => ["draft", "rejected"].includes(v.status);
+const refused = target => R.preview.code === "language_rules" ? `${(R.preview.lines || []).length ? lineList(R.preview.lines) : ""}<div class="row">${(R.preview.lines || []).length ? removeButton(R.preview.lines.length) : ""}${R.preview.fromSarvam ? "" : `<button class="btn ghost s" data-act="${target === "uat" ? "r-uat" : "r-push"}" data-dry="1" data-skip="1">Ask Sarvam anyway</button>`}</div>` : "";
+const settingsList = p => (p.settings || []).length ? `<div class="stack" style="gap:4px;margin-top:8px"><b class="sm">Settings and variables sent with it</b>${p.settings.map(s => `<div class="muted sm">${esc(s)}</div>`).join("")}</div>` : "";
 
 // ---------- Release box under the stepper ----------
 const previewList = p => `<div class="stack" style="margin-top:8px">${(p.preview || []).slice(0, 20).map(e => `<div class="grid2" style="gap:8px"><div class="prop-text" style="background:var(--err-soft)">${esc(e.before || "(new)")}</div><div class="prop-text" style="background:var(--ok-soft)">${esc(e.after || "(removed)")}</div></div>`).join("")}${(p.preview || []).length > 20 ? `<p class="muted sm">and ${p.preview.length - 20} more</p>` : ""}</div>`;
 export function releaseBox(v) {
   const ag = A.p.agent, out = [];
+  // While a push error lists the lines, they are not listed twice.
+  const chk = R.preview && R.preview.code === "language_rules" ? "" : checkBox(v); if (chk) out.push(chk);
   if (["draft", "pending", "approved", "rejected"].includes(v.status) && ag && ag.uatAgentId && can("edit"))
     out.push(`<div class="row between"><span>${v.uat ? `On UAT: ${esc(v.uat.name)} · Sarvam v${esc(v.uat.sarvamVersion)}` : "Try it on the UAT agent before it goes live."}</span><span class="row"><button class="btn outline s" data-act="r-uat" data-dry="1">Preview UAT push</button></span></div>
-      ${R.preview && R.preview.target === "uat" ? `${R.preview.error ? alertBox("err", esc(R.preview.error)) + (isStale(R.preview.error) ? rebuildButton() : "") : `${previewList(R.preview)}<div class="row" style="margin-top:8px"><button class="btn s" data-act="r-uat">Push to ${esc(R.preview.uatName || "UAT")}</button></div>`}` : ""}`);
+      ${R.preview && R.preview.target === "uat" ? `${R.preview.error ? alertBox("err", esc(R.preview.error)) + refused("uat") + (isStale(R.preview.error) ? rebuildButton() : "") : `${previewList(R.preview)}${settingsList(R.preview)}<div class="row" style="margin-top:8px"><button class="btn s" data-act="r-uat">Push to ${esc(R.preview.uatName || "UAT")}</button></div>`}` : ""}`);
   if (v.status === "approved" && can("approve")) {
     if (ag && ag.sarvamAppId) out.push(`<div class="row between"><span>Push this version to ${esc(ag.name)} in Sarvam. Only the changed passages are sent, then committed.</span><button class="btn outline s" data-act="r-push" data-dry="1">Preview the push</button></div>
-      ${R.preview && R.preview.target === "live" ? (R.preview.error ? alertBox("err", esc(R.preview.error)) + (isStale(R.preview.error) ? `<div class="row">${rebuildButton()}<span class="muted sm">Moves only this version's own changes onto what Sarvam has now. Fixes pushed since are kept.</span></div>` : "") + (R.preview.code === "draft_dirty" ? `<label class="switch"><input type="checkbox" data-in-r="allowDraft" ${R.allowDraft ? "checked" : ""}><span>Also commit Sarvam's uncommitted draft edits</span></label>` : "")
-        : `<p class="muted sm" style="margin:8px 0 0">${R.preview.edits ?? (R.preview.preview || []).length} change${(R.preview.preview || []).length === 1 ? "" : "s"}${R.preview.builtOn ? ` · built on Sarvam v${R.preview.builtOn}` : ""}</p>${previewList(R.preview)}<div class="row" style="margin-top:8px"><button class="btn" data-act="r-push">Push to Sarvam and go live</button></div>`) : ""}`);
+      ${R.preview && R.preview.target === "live" ? (R.preview.error ? alertBox("err", esc(R.preview.error)) + refused("live") + (isStale(R.preview.error) ? `<div class="row">${rebuildButton()}<span class="muted sm">Moves only this version's own changes onto what Sarvam has now. Fixes pushed since are kept.</span></div>` : "") + (R.preview.code === "draft_dirty" ? `<label class="switch"><input type="checkbox" data-in-r="allowDraft" ${R.allowDraft ? "checked" : ""}><span>Also commit Sarvam's uncommitted draft edits</span></label>` : "")
+        : `<p class="muted sm" style="margin:8px 0 0">${R.preview.edits ?? (R.preview.preview || []).length} change${(R.preview.preview || []).length === 1 ? "" : "s"}${R.preview.builtOn ? ` · built on Sarvam v${R.preview.builtOn}` : ""}</p>${previewList(R.preview)}${settingsList(R.preview)}<div class="row" style="margin-top:8px"><button class="btn" data-act="r-push">Push to Sarvam and go live</button></div>`) : ""}`);
     else out.push(`<div class="row between"><span>Not linked to a Sarvam agent. Paste the prompt into Sarvam, commit it, then enter the version number.</span><span class="row"><input type="text" id="r-sv" placeholder="Sarvam version" style="width:140px"><button class="btn s" data-act="r-golive">Mark live</button></span></div>`);
   }
   return lostBox(A) + (out.length ? `<div class="card stack" style="margin:-8px 0 24px">${out.join("")}</div>` : "");
@@ -78,15 +106,20 @@ export function releaseInput(el) {
   if (k.startsWith("cmp.")) { R.cmp[k.slice(4)] = el.value; render(); return true; }
   return false;
 }
+const refusal = e => e.data && e.data.code === "language_rules" ? { code: "language_rules", lines: e.data.lines || [], fromSarvam: !!e.data.fromSarvam } : {};
 export const releaseAct = {
-  "r-uat": el => run(el, async () => { const dry = !!el.dataset.dry;
-    try { const r = await api("POST", `/versions/${latest().id}/push`, { target: "uat", dryRun: dry, allowDraftChanges: R.allowDraft });
+  "r-strip": el => run(el, async () => {
+    const lines = R.preview && R.preview.code === "language_rules" ? R.preview.lines : R.check.language;
+    const r = await api("POST", `/versions/${latest().id}/remove-lines`, { lines });
+    R.preview = null; await loadAgentPage(); toast(`${r.removed} line${r.removed === 1 ? "" : "s"} removed. Saved as v${r.v}, a draft: approve it, then push.`); }),
+  "r-uat": el => run(el, async () => { const dry = !!el.dataset.dry; if (dry) R.skip = !!el.dataset.skip;
+    try { const r = await api("POST", `/versions/${latest().id}/push`, { target: "uat", dryRun: dry, allowDraftChanges: R.allowDraft, skipLanguageCheck: R.skip });
       if (dry) R.preview = { ...r, target: "uat" }; else { R.preview = null; await loadAgentPage(); toast(`On ${r.uatName} as Sarvam v${r.sarvamVersion}. Test it with real calls.`); } }
-    catch (e) { R.preview = { target: "uat", error: e.message }; } }),
-  "r-push": el => { const dry = !!el.dataset.dry; if (!dry && !confirm("Push this version to the live Sarvam agent and commit it? Calls use it from the next call.")) return;
-    run(el, async () => { try { const r = await api("POST", `/versions/${latest().id}/push`, { dryRun: dry, allowDraftChanges: R.allowDraft });
+    catch (e) { R.preview = { target: "uat", error: e.message, ...refusal(e) }; } }),
+  "r-push": el => { const dry = !!el.dataset.dry; if (dry) R.skip = !!el.dataset.skip; if (!dry && !confirm("Push this version to the live Sarvam agent and commit it? Calls use it from the next call.")) return;
+    run(el, async () => { try { const r = await api("POST", `/versions/${latest().id}/push`, { dryRun: dry, allowDraftChanges: R.allowDraft, skipLanguageCheck: R.skip });
       if (dry) R.preview = { ...r, target: "live" }; else { R.preview = null; await loadAgentPage(); toast(`Live as Sarvam v${r.sarvamVersion}.`); } }
-      catch (e) { R.preview = { target: "live", error: e.message, code: /uncommitted|nobody committed/.test(e.message) ? "draft_dirty" : "" }; } }); },
+      catch (e) { R.preview = { target: "live", error: e.message, code: /uncommitted|nobody committed/.test(e.message) ? "draft_dirty" : "", ...refusal(e) }; } }); },
   "r-golive": el => { const sv = document.getElementById("r-sv").value.trim(); if (!/^\d+$/.test(sv)) return toast("Enter the Sarvam version number.");
     run(el, async () => { await api("POST", `/versions/${latest().id}/go-live`, { sarvamVersion: Number(sv) }); await loadAgentPage(); toast(`Marked live as Sarvam v${sv}.`); }); },
   "r-roll": el => { const v = A.p.versions.find(x => x.id === el.dataset.id); if (!confirm(`Roll back to v${v.v}? Its prompt text is committed in Sarvam as a new version. Greeting and settings stay as they are now.`)) return;

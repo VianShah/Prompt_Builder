@@ -3,6 +3,8 @@ const real = global.fetch;
 const agents = []; // { app_id, name, versions: [text], draft }
 const PAGE = 50;   // fewer than the builder asks for
 const calls = [];
+const refuse = { detail: null }; // set to make the next dry run fail the way Sarvam does
+const configs = []; // config patches written
 
 function tool(name, a) {
   calls.push([name, a.operation || (a.dry_run ? 'dry_run' : 'write')]);
@@ -12,7 +14,8 @@ function tool(name, a) {
   }
   const g = agents.find(x => x.app_id === (a.id || a.agent_id));
   if (name === 'configure_agent') {
-    if (a.dry_run) return { ok: true };
+    if (a.dry_run) return refuse.detail ? { ok: false, error: { detail: refuse.detail } } : { ok: true };
+    if (a.config) configs.push(a.config);
     if (a.prompt_append) g.draft += a.prompt_append;
     for (const e of a.prompt_edits || []) g.draft = g.draft.replace(e.old_text, () => e.new_text);
     return { ok: true };
@@ -30,4 +33,4 @@ global.fetch = async (url, opts = {}) => {
     : m.method === 'tools/list' ? { tools: [{ name: 'agents', inputSchema: { properties: { operation: { enum: ['list', 'get', 'commit'] } } } }] } : {};
   return new Response(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };
-module.exports = { agents, calls };
+module.exports = { agents, calls, refuse, configs };

@@ -16,6 +16,7 @@
 const express = require('express');
 const db = require('../db');
 const PB = require('../../shared/blocks');
+const rules = require('../lib/sarvamRules');
 const lt = require('../lib/libraryTasks');
 const examples = require('../lib/examples');
 const ai = require('../lib/aiTasks');
@@ -128,7 +129,8 @@ function cfgFrom(info) {
   return c;
 }
 // Built-in blocks write call variables as {name}; Sarvam fills only {{name}}, so New prompt uses that form.
-const sarvamVars = t => String(t).replace(/(?<!\{)\{([a-z_][a-z0-9_]*)\}(?!\})/g, '{{$1}}');
+// The date is Sarvam's own variable, so no campaign column is needed for it.
+const sarvamVars = t => String(t).replace(/(?<!\{)\{today_date\}(?!\})/g, '{{current_date}}').replace(/(?<!\{)\{([a-z_][a-z0-9_]*)\}(?!\})/g, '{{$1}}');
 function builtinsFor(type, sk, info) {
   if (type !== 'collections' || !sk) return [];
   const c = cfgFrom(info);
@@ -567,23 +569,31 @@ r.post('/library/:type/refine-batch', h(async (req, res) => {
 r.post('/library/:type/compose', h(async (req, res) => {
   if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot create prompts.');
   const type = typeOf(req);
-  const { name, info, greeting, sections, sourceAgentId, issues, questions, kb } = req.body || {};
+  const { name, info, greeting, sections, sourceAgentId, issues, questions, kb, tools } = req.body || {};
   // The knowledge base built in New prompt: kept with the draft (Finalize starts from it) and exported for Sarvam.
   const K = kb && typeof kb === 'object' ? kb : {};
   const kbDoc = { name: String(K.name || '').slice(0, 80), desc: String(K.desc || '').slice(0, 400),
     facts: (Array.isArray(K.facts) ? K.facts : []).slice(0, 300).map(f => ({ k: String(f.k || '').slice(0, 200), v: String(f.v || '').slice(0, 800), src: String(f.src || '').slice(0, 160), kind: String(f.kind || 'other').slice(0, 20) })),
     faqs: (Array.isArray(K.faqs) ? K.faqs : []).slice(0, 300).map(f => ({ q: String(f.q || '').slice(0, 300), a: String(f.a || '').slice(0, 800), src: String(f.src || '').slice(0, 160) })) };
   // A draft is always saved, whatever the checks say: open issues and questions are kept with it and shown on its page.
-  const secs = (Array.isArray(sections) ? sections : []).map(s => ({ id: String(s.id), title: String(s.title || s.id), rules: (s.rules || []).map(x => String(x.text || '').trim()).filter(Boolean), refs: (s.rules || []).map(x => x.ref).filter(Boolean) })).filter(s => s.rules.length);
+  const secs = (Array.isArray(sections) ? sections : []).map(s => ({ id: String(s.id), title: String(s.title || s.id), rules: (s.rules || []).map(x => String(x.text || '').trim()).filter(Boolean), refs: (s.rules || []).map(x => x.ref).filter(Boolean) }));
+  // Sarvam follows the caller's language itself and refuses prompt lines that do it, so they are left out.
+  const lang = secs.flatMap(s => s.rules.flatMap(t => rules.languageLines(t)));
+  if (lang.length) for (const s of secs) s.rules = s.rules.map(t => rules.removeLines(t, lang)).filter(Boolean);
+  // Every {{variable}} the prompt uses is explained once.
+  const defs = rules.variablesText(secs.flatMap(s => s.rules).join('\n\n'), greeting);
+  if (defs) { const env = secs.find(s => s.id === 'environment' && s.rules.length); if (env) env.rules.push(defs); else secs.unshift({ id: 'environment', title: 'Environment', rules: [defs], refs: [] }); }
+  for (let i = secs.length - 1; i >= 0; i--) if (!secs[i].rules.length) secs.splice(i, 1);
   const text = secs.map(s => `## ${s.title}\n\n${s.rules.join('\n\n')}`).join('\n\n');
   // The prompt keeps its own sections (Introduction, Pitch, Consent…) for feedback and fixes.
   const imp = { sections: Object.fromEntries(secs.map(s => [s.id, s.rules.join('\n\n')])), order: secs.map(s => s.id), titles: Object.fromEntries(secs.map(s => [s.id, s.title])) };
   const uses = [];
   for (const ref of secs.flatMap(s => s.refs)) { if (String(ref).startsWith('M:')) { const m = await db.get('modules', String(ref).slice(2)); if (m) uses.push({ moduleId: m.moduleId, moduleVersion: m.v, docId: m.id }); } else uses.push({ builtin: String(ref).slice(2) }); }
-  const prompt = await db.put('prompts', { id: uid(), name: String(name || `${(info && info.client) || 'New'} · ${(info && info.agentName) || 'agent'}`).slice(0, 120), agentId: null, agentType: type, cfg: cfgFrom(info), info: info || {}, createdBy: req.user.email, sourceAgentId: sourceAgentId || null });
+  const prompt = await db.put('prompts', { id: uid(), name: String(name || `${(info && info.client) || 'New'} · ${(info && info.agentName) || 'agent'}`).slice(0, 120), agentId: null, agentType: type, cfg: cfgFrom(info), info: info || {}, createdBy: req.user.email, sourceAgentId: sourceAgentId || null,
+    varDefs: tools && tools.disp ? [rules.dispositionVar(type, !!tools.transfer)] : [] });
   const ver = await db.put('versions', { id: uid(), promptId: prompt.id, v: '1.0', status: 'draft', by: req.user.email, rev: 0, sections: imp.sections, order: imp.order, titles: imp.titles, sarvamText: text, greeting: String(greeting || '').trim(),
     note: 'Built with New prompt', src: 'New prompt', usesModules: uses, kb: kbDoc.facts.length || kbDoc.faqs.length || kbDoc.name ? kbDoc : null,
-    openIssues: (Array.isArray(issues) ? issues : []).map(x => ({ t: String(x.t || '').slice(0, 200), d: String(x.d || '').slice(0, 400) })).slice(0, 30),
+    openIssues: [...(lang.length ? [{ t: `${lang.length} line${lang.length === 1 ? '' : 's'} about choosing the language left out`, d: `Sarvam follows the caller's language itself. Set the languages on the Settings tab. First line: ${lang[0].text}` }] : []), ...(Array.isArray(issues) ? issues : [])].map(x => ({ t: String(x.t || '').slice(0, 200), d: String(x.d || '').slice(0, 400) })).slice(0, 30),
     openQuestions: (Array.isArray(questions) ? questions : []).map(x => ({ section: String(x.section || '').slice(0, 80), rule: String(x.rule || '').slice(0, 300), ask: String(x.ask || '').slice(0, 300) })).slice(0, 60), skeletonSections: secs.map(s => s.id), history: [{ at: now(), by: req.user.email, action: 'created', note: `New prompt (${type})` }] });
   await db.put('prompts', { ...prompt, latestVersionId: ver.id });
   await audit(req.user, 'prompt.compose', { type, prompt: prompt.id, sections: secs.length, modules: uses.length });

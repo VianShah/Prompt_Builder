@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const pushLib = require('../lib/sarvamPush');
+const rules = require('../lib/sarvamRules');
 const core = require('../../shared/promptcore');
 const PB = require('../../shared/blocks');
 const { can } = require('../auth');
@@ -517,21 +518,59 @@ r.post('/prompts/:id/restore-fix', h(async (req, res) => {
 // passages into the agent's Sarvam draft, commit it as a new Sarvam version,
 // and mark it live here. { dryRun: true } checks everything with Sarvam and writes nothing.
 // Every {{variable}} the prompt and greeting use must exist on the Sarvam agent. Only the missing ones
-// are added (existing definitions are never touched). If Sarvam can't be read, the push goes ahead as before.
-async function withVars(agent, next) {
-  const used = [...new Set((`${next.sarvamText || ''} ${next.greeting || ''}`.match(/\{\{\s*(\w+)\s*\}\}/g) || []).map(x => x.replace(/[{}\s]/g, '')))].filter(n => /^[a-z_][a-z0-9_]{0,60}$/i.test(n));
-  if (!used.length) return next;
+// are added (existing definitions are never touched), each with a description of what it holds. Sarvam's own
+// variables (current_date…) are never added. The prompt's after-call variables (varDefs) are added too.
+// If Sarvam can't be read, the push goes ahead as before.
+async function withVars(agent, next, prompt) {
+  const defs = (prompt && prompt.varDefs) || [];
+  const used = [...new Set((`${next.sarvamText || ''} ${next.greeting || ''}`.match(/\{\{\s*(\w+)\s*\}\}/g) || []).map(x => x.replace(/[{}\s]/g, '')))].filter(n => /^[a-z_][a-z0-9_]{0,60}$/i.test(n) && !rules.SYSTEM_VARS[n]);
+  if (!used.length && !defs.length) return next;
   let have;
   try { const g = await require('../lib/sarvam').callTool('agents', { operation: 'get', id: agent.sarvamAppId, params: { include: ['variables'] } }); const v = (g && g.variables && (g.variables.agent_variables || g.variables)) || {}; have = new Set(Object.values(v).map(x => x && x.name).concat(Object.keys(v))); }
   catch (_) { return next; }
-  const missing = used.filter(n => !have.has(n));
-  if (!missing.length) return next;
-  const patch = { llm_config: { agent_config: { agent_variables: Object.fromEntries(missing.map(n => [n, { name: n, description: ' ', type: 'string', value: '', update_post_interaction: false }])) } } };
-  return { ...next, configPatch: pushLib.deepMerge(next.configPatch || {}, patch), configSummary: [...(next.configSummary || []), ...missing.map(n => `Added variable {{${n}}} (used by the prompt)`)] };
+  // An agent that already records a disposition under another name keeps its own.
+  const after = defs.filter(d => !have.has(d.name) && !(/disposition/i.test(d.name) && [...have].some(n => /disposition/i.test(n))));
+  const missing = used.filter(n => !have.has(n) && !after.some(d => d.name === n));
+  if (!missing.length && !after.length) return next;
+  const patch = { llm_config: { agent_config: { agent_variables: Object.fromEntries([
+    ...missing.map(n => [n, { name: n, description: rules.describeVar(n, next.sarvamText), type: 'string', value: '', update_post_interaction: false }]),
+    ...after.map(d => [d.name, d])]) } } };
+  return { ...next, configPatch: pushLib.deepMerge(next.configPatch || {}, patch), configSummary: [...(next.configSummary || []), ...missing.map(n => `Added variable {{${n}}}: ${rules.describeVar(n, next.sarvamText)}`), ...after.map(d => `Added variable {{${d.name}}}: ${d.description} (filled after the call)`)] };
 }
 
+// What Sarvam will object to or need for this version, worked out here without calling Sarvam.
+r.get('/versions/:vid/sarvam-check', h(async (req, res) => {
+  const v = await loadVersion(req.params.vid), p = await loadPrompt(v.promptId);
+  const live = (await db.list('versions', x => x.promptId === p.id && x.status === 'live'))[0];
+  const text = pushLib.targetText(live, v, p.cfg) || '';
+  const vars = rules.varsIn(`${text}\n${v.greeting || ''}`);
+  res.json({ language: rules.languageLines(text, (live && live.sarvamText) || ''),
+    variables: [...vars.map(n => ({ name: n, description: rules.describeVar(n, text), system: !!rules.SYSTEM_VARS[n] })), ...((p.varDefs || []).filter(d => !vars.includes(d.name)).map(d => ({ name: d.name, description: d.description, afterCall: true })))],
+    tools: rules.toolsIn(text) });
+}));
+
+// Take out the lines that choose the agent's language. Saved as a draft, so it is approved like any change.
+r.post('/versions/:vid/remove-lines', h(async (req, res) => {
+  if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot change prompts.');
+  const v = await loadVersion(req.params.vid), p = await loadPrompt(v.promptId);
+  const versions = sortV(await db.list('versions', x => x.promptId === p.id));
+  if (versions[versions.length - 1].id !== v.id) throw fail(409, 'There is a newer version. Open it and try again.');
+  const lines = (Array.isArray((req.body || {}).lines) ? req.body.lines : []).slice(0, 200).map(l => ({ text: String((l && l.text) || '').trim(), to: String((l && l.to) || '').trim() })).filter(l => l.text);
+  const text = pushLib.targetText(versions.find(x => x.status === 'live'), v, p.cfg);
+  if (text == null) throw fail(409, 'Couldn\'t work out this version\'s full text. Reload the prompt from Sarvam first.');
+  const next = rules.removeLines(text, lines);
+  if (!lines.length || next === text) throw fail(409, 'Those lines are not in this version.');
+  const sections = Object.fromEntries(Object.entries(v.sections).map(([k, t]) => [k, rules.removeLines(t, lines)]));
+  const order = v.order.filter(k => String(sections[k] || '').trim() || !String(v.sections[k] || '').trim());
+  for (const k of Object.keys(sections)) if (!order.includes(k)) delete sections[k];
+  const what = `Removed ${lines.length} line${lines.length === 1 ? '' : 's'} about choosing the language (Sarvam does this itself)`;
+  const { ver, updated } = await saveOnTop(p, v, { sections, order, note: what, src: 'Sarvam check', sarvamText: next, sourceChunks: null, ...(v.greeting ? { greeting: v.greeting } : {}), ...carrySettings(v) }, req.user, what);
+  await audit(req.user, 'version.remove_lines', { prompt: p.id, version: ver.v, lines: lines.length });
+  res.json({ versionId: ver.id, v: ver.v, updated, removed: lines.length });
+}));
+
 r.post('/versions/:vid/push', h(async (req, res) => {
-  const { dryRun, allowDraftChanges, target } = req.body || {};
+  const { dryRun, allowDraftChanges, target, skipLanguageCheck } = req.body || {};
   const v = await loadVersion(req.params.vid);
   const p = await loadPrompt(v.promptId);
   const agent = p.agentId ? await db.get('agents', p.agentId) : null;
@@ -549,7 +588,7 @@ r.post('/versions/:vid/push', h(async (req, res) => {
     const next = { ...v, greeting: v.greeting || liveGreeting, configPatch: pushLib.deepMerge((live && live.configPatch) || {}, v.configPatch || {}) };
     if (!Object.keys(next.configPatch).length) delete next.configPatch;
     let out;
-    try { out = await pushLib.push({ agent: uat, live: null, next: await withVars(uat, next), cfg: p.cfg, user: req.user, dryRun: !!dryRun, allowDraftChanges: !!allowDraftChanges }); }
+    try { out = await pushLib.push({ agent: uat, live: null, next: await withVars(uat, next, p), cfg: p.cfg, user: req.user, dryRun: !!dryRun, allowDraftChanges: !!allowDraftChanges, skipLanguageCheck: !!skipLanguageCheck }); }
     catch (e) { if (/no changes compared/.test(e.message)) throw fail(409, `${uat.name} already has exactly this version.`, 'same_as_uat'); throw e; }
     if (dryRun) return res.json({ ...out, target: 'uat', uatName: uat.name });
     v.uat = { agentId: uat.id, name: uat.name, sarvamVersion: out.version, at: now(), by: req.user.email };
@@ -564,7 +603,7 @@ r.post('/versions/:vid/push', h(async (req, res) => {
   if (v.status !== 'approved') throw fail(409, 'Approve this version before taking it live.');
 
   const builtOn = builtOnOf(v, sortV(await db.list('versions', x => x.promptId === p.id)));
-  const out = await pushLib.push({ agent, live, next: await withVars(agent, v), cfg: p.cfg, user: req.user, dryRun: !!dryRun, allowDraftChanges: !!allowDraftChanges, builtOn });
+  const out = await pushLib.push({ agent, live, next: await withVars(agent, v, p), cfg: p.cfg, user: req.user, dryRun: !!dryRun, allowDraftChanges: !!allowDraftChanges, builtOn, skipLanguageCheck: !!skipLanguageCheck });
   if (dryRun) return res.json({ ...out, builtOn });
 
   if (v.sarvamText !== out.text) v.sourceChunks = null; // passages are re-derived from the committed text when needed
