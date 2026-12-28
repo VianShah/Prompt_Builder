@@ -39,13 +39,24 @@ export const sarvamAct = {
 };
 
 // ---------- Agent settings tab ----------
+// Redraw without losing an agent that was picked but not saved yet.
+function keepLink() { const s = document.getElementById("st-link"); if (s && s.options.length > 1) X.link = s.value; render(); }
+async function refreshLinks() {
+  X.linkMsg = { busy: true };
+  try { const r = await api("POST", "/agents/refresh-list", {}); S.allAgents = (await api("GET", "/agents")).agents; X.linkMsg = r; }
+  catch (e) { X.linkMsg = { error: e.message }; }
+  keepLink();
+}
 export function agentSettingsTab(A) {
   const p = A.p.prompt, ag = A.p.agent, agents = S.allAgents;
-  if (!agents) { S.allAgents = []; api("GET", "/agents").then(r => { S.allAgents = r.agents; render(); }).catch(() => { }); }
+  if (!agents) { S.allAgents = []; api("GET", "/agents").then(r => { S.allAgents = r.agents; keepLink(); }).catch(() => { }); }
+  if (X.linkFor !== A.id) { X.linkFor = A.id; X.link = null; X.linkMsg = null; if (!ag && can("edit")) refreshLinks(); } // not linked yet: look for agents just made in Sarvam
   const others = (agents || []).filter(a => !ag || a.id !== ag.id);
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${String(v) === String(cur ?? "") ? "selected" : ""}>${esc(t)}</option>`;
   const link = `<div class="card stack"><h2>Sarvam agent</h2><p class="muted" style="margin:0">The Sarvam agent this prompt belongs to. Calls, pushes and tests use it.</p>
-    <div class="row"><select id="st-link" style="max-width:420px">${opt("", "Not linked", "")}${(agents || []).map(a => opt(a.id, a.name, p.agentId)).join("")}</select><button class="btn outline s" data-act="st-link" ${can("edit") ? "" : "disabled"}>Save</button></div></div>`;
+    <div class="row"><select id="st-link" style="max-width:420px">${opt("", "Not linked", "")}${(agents || []).slice().sort((a, b) => a.name.localeCompare(b.name)).map(a => opt(a.id, a.name + (a.promptId && a.promptId !== A.id ? " (has a prompt here)" : ""), X.link ?? p.agentId)).join("")}</select><button class="btn outline s" data-act="st-link" ${can("edit") ? "" : "disabled"}>Save</button>
+    <button class="btn ghost s" data-act="st-refresh" ${can("edit") && !(X.linkMsg && X.linkMsg.busy) ? "" : "disabled"}>Refresh from Sarvam</button></div>
+    ${!X.linkMsg ? "" : X.linkMsg.busy ? `<p class="muted sm" style="margin:0">Looking for new agents in Sarvam…</p>` : X.linkMsg.error ? alertBox("err", `${esc(X.linkMsg.error)} <a href="#/settings">Open Settings</a>`) : `<p class="muted sm" style="margin:0">${X.linkMsg.added.length ? `New: ${X.linkMsg.added.map(esc).join(", ")}. ` : ""}${X.linkMsg.count} agents in the Sarvam workspace you're signed in to. An agent made in another workspace won't show here.</p>`}</div>`;
   if (!ag) return link;
   const g = `<div class="card stack"><h2>How the builder treats ${esc(ag.name)}</h2><div class="fields">
     <label class="field"><span>UAT agent</span><small>Test copy that gets versions before they go live.</small><select id="st-uat">${opt("", "None", ag.uatAgentId)}${others.map(a => opt(a.id, a.name, ag.uatAgentId)).join("")}</select></label>
@@ -79,7 +90,8 @@ export function adminInput(el) {
   return false;
 }
 export const agentSettingsAct = (A, reload) => ({
-  "st-link": el => run(el, async () => { await api("PATCH", `/prompts/${enc(A.id)}`, { agentId: document.getElementById("st-link").value || null }); await reload(); toast("Saved."); }),
+  "st-refresh": () => { const p = refreshLinks(); keepLink(); return p; },
+  "st-link": el => run(el, async () => { await api("PATCH", `/prompts/${enc(A.id)}`, { agentId: document.getElementById("st-link").value || null }); X.link = null; S.allAgents = null; await reload(); toast("Saved."); }),
   "st-agent": el => run(el, async () => { const b = id => document.getElementById(id);
     await api("PATCH", `/agents/${enc(A.p.agent.id)}`, { uatAgentId: b("st-uat").value || null, agentType: b("st-type").value, ...(b("st-bucket") ? { bucket: b("st-bucket").value } : {}), bestPractice: b("st-best").checked, template: b("st-tpl").checked });
     S.allAgents = null; await reload(); toast("Saved."); }),

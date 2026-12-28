@@ -37,25 +37,46 @@ r.get('/agents', h(async (req, res) => {
 
 // Refresh the agent list: every agent in the Sarvam workspace is listed, then each prompt is re-read from Sarvam.
 const friendly = e => e && (e.publicMessage || e.message) || 'unknown error';
-r.post('/agents/sync', h(async (req, res) => {
-  const existing = await db.list('agents');
+// Read the workspace's agents and save the new and renamed ones. Quick: one call to Sarvam per 100 agents.
+async function refreshList() {
   const st = await sarvam.status();
-  const sarvamOk = !!(st.hasToken && st.configured && !st.expired);
-  const out = { synced: 0, added: 0, sarvam: { ok: false, error: null, count: 0 } };
-  let sList = [];
-  if (!sarvamOk) out.sarvam.error = !st.configured ? 'SARVAM_ORG_ID / SARVAM_WORKSPACE_ID not set' : !st.hasToken ? 'Sarvam is not connected. Click Connect Sarvam.' : 'The Sarvam sign-in expired. Click Reconnect.';
-  else { try { sList = await sarvam.listAgents(); out.sarvam = { ok: true, error: null, count: sList.length }; } catch (e) { out.sarvam.error = friendly(e); } }
-  if (!out.sarvam.ok) throw fail(502, `Couldn't refresh the agent list. ${out.sarvam.error}`);
-
-  for (const sv of sList) {
+  const stop = m => { throw fail(502, `Couldn't refresh the agent list. ${m}`); };
+  if (!st.hasToken) stop('Sarvam is not connected. Sign in to Sarvam under Settings.');
+  if (st.expired) stop('The Sarvam sign-in expired. Sign in again under Settings.');
+  let list;
+  try { list = await sarvam.listAgents(); } catch (e) { stop(friendly(e)); }
+  const existing = await db.list('agents'), added = [];
+  for (const sv of list) {
     const old = existing.find(x => x.id === sv.id);
-    if (!old) out.added++;
-    let newestV = old ? old.sarvamNewest : undefined; // newest committed version, so the list can show it before the prompt is loaded
-    try { const c = await sarvam.committedVersions(sv.id); newestV = c[c.length - 1] || null; } catch (_) { /* keep what we had */ }
+    // A name nobody changed here follows Sarvam, so an agent renamed there can be found by its new name.
+    const name = old && old.name && old.name !== old.sarvamName ? old.name : sv.name;
+    if (!old) added.push(name);
+    else if (old.source === 'sarvam' && old.sarvamName === sv.name && old.name === name) continue;
     await db.put('agents', { bucket: 'b1', persona: 'compliant', languages: [], variables: [], product: '', stage: '', ...(old || {}),
-      id: sv.id, sarvamAppId: sv.id, name: (old && old.name) || sv.name, sarvamName: sv.name, client: (old && old.client) || '', source: 'sarvam',
-      ...(newestV === undefined ? {} : { sarvamNewest: newestV }), syncedAt: now() });
+      id: sv.id, sarvamAppId: sv.id, name, sarvamName: sv.name, client: (old && old.client) || '', source: 'sarvam', syncedAt: now() });
   }
+  return { list, added };
+}
+// The agent list alone, for the "Sarvam agent" choice on an agent's Settings tab. No prompts are read.
+r.post('/agents/refresh-list', h(async (req, res) => {
+  if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot refresh the agent list.');
+  const { list, added } = await refreshList();
+  if (added.length) await audit(req.user, 'agents.refresh_list', { sarvam: list.length, added: added.length });
+  res.json({ count: list.length, added });
+}));
+
+r.post('/agents/sync', h(async (req, res) => {
+  const { list, added } = await refreshList();
+  const out = { synced: 0, added: added.length, sarvam: { ok: true, error: null, count: list.length } };
+  // Newest committed version of each, so the list can show it before the prompt is loaded. Five at a time.
+  const queue = list.map(x => x.id);
+  await Promise.all(Array.from({ length: 5 }, async () => {
+    while (queue.length) {
+      const id = queue.shift();
+      let c; try { c = await sarvam.committedVersions(id); } catch (_) { continue; } // keep what we had
+      await db.put('agents', { ...(await db.get('agents', id)), sarvamNewest: c[c.length - 1] || null, syncedAt: now() });
+    }
+  }));
   out.synced = (await db.list('agents')).length;
   await audit(req.user, 'agents.sync', { sarvam: out.sarvam.count, added: out.added });
   // Then bring in each agent's live prompt from Sarvam.
@@ -89,7 +110,11 @@ async function pullFromSarvam(a, user) {
   const newest = committed[committed.length - 1] || null;
   await db.put('agents', { ...(await db.get('agents', a.id)), sarvamNewest: newest, sarvamCheckedAt: now() });
   const prompt0 = (await db.list('prompts')).find(p => p.agentId === a.id);
-  const live0 = prompt0 && (await db.list('versions', v => v.promptId === prompt0.id && v.status === 'live'))[0];
+  const versions0 = prompt0 ? await db.list('versions', v => v.promptId === prompt0.id) : [];
+  const live0 = versions0.find(v => v.status === 'live');
+  // Written here and linked, but not pushed yet: what Sarvam holds is the agent's starter prompt. Importing it
+  // would put it on top of the prompt waiting to go out.
+  if (versions0.length && !live0) return { changed: false, warning: 'This prompt was written here and has not been pushed yet, so nothing was imported.' };
   const lp = await sarvam.livePrompt(a.sarvamAppId);
   const fresh = await db.get('agents', a.id);
   const agentInfo = { sarvamPulledAt: now(), sarvamPullError: null, sarvamDraftAhead: lp.draftAhead || null };

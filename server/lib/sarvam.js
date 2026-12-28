@@ -356,6 +356,7 @@ async function listAgents() {
   for (let offset = 0, i = 0; i < 20; i++) {
     const r = await callTool('agents', { operation: 'list', params: { offset, limit: 100 } });
     const page = r.items || r.agents || r.apps || (Array.isArray(r) ? r : []);
+    const before = out.length;
     for (const a of page) {
       const id = a.app_id || a.id;
       if (!id || seen.has(id)) continue;
@@ -363,9 +364,10 @@ async function listAgents() {
       out.push({ id, name: a.name || a.app_name || a.display_name || id, status: a.status || '', latestVersion: Number(a.latest_version || a.latest_committed_version || a.app_version || 0) || null,
         updatedAt: a.updated_at || a.modified_at || a.created_at || null, channel: a.channel_type || '', raw: a });
     }
-    const p = r.pagination;
-    if (!page.length || (p ? !p.more : page.length < 100)) break;
-    offset = p && p.next_offset != null ? p.next_offset : offset + page.length;
+    // Stop only when Sarvam says so, or when a page brings nothing new: its pages can be shorter than asked for.
+    const p = r.pagination || {}, more = p.more ?? p.has_more;
+    if (!page.length || out.length === before || more === false) break;
+    offset = p.next_offset != null ? p.next_offset : offset + page.length;
   }
   return out;
 }

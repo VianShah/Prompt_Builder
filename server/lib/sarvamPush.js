@@ -180,7 +180,9 @@ async function push({ agent, live, next, cfg, user, dryRun, allowDraftChanges, b
     if (top.hash !== base.hash) throw err(`Someone committed v${newest} in Sarvam after the builder's live version (v${live.sarvamVersion}). Open the agent and choose ⋯ → Reload prompt from Sarvam, then re-apply this change.`, 'sarvam_base', 409);
   }
   const draft = await read(null);
-  const draftDirty = draft.hash !== base.hash;
+  // An agent just made in Sarvam has no committed version: its draft is only the starter prompt, and the
+  // preview shows it being replaced.
+  const draftDirty = !!newest && draft.hash !== base.hash;
   if (draftDirty && !allowDraftChanges) {
     throw err(`Sarvam's draft for this agent has edits nobody committed (${Math.abs(draft.text.length - base.text.length)} characters different). Pushing would commit them along with this change.`, 'draft_dirty', 409, { draftDiff: draft.text.length - base.text.length });
   }

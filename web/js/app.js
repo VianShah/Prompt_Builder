@@ -134,7 +134,7 @@ const ACT = {
   menu: () => $("#shell").classList.toggle("open"),
   rail: () => { localStorage.pbRail ? localStorage.removeItem("pbRail") : localStorage.setItem("pbRail", "1"); render(); },
   page: el => { S.page = Number(el.dataset.p); render(); window.scrollTo(0, 0); },
-  sync: el => run(el, async () => { await api("POST", "/agents/sync"); S.agents = (await api("GET", "/agents")).agents; toast("Agent list refreshed."); }),
+  sync: el => run(el, async () => { await api("POST", "/agents/sync"); S.agents = (await api("GET", "/agents")).agents; S.allAgents = null; toast("Agent list refreshed."); }),
   "new-create": () => resetCreate(),
   "tools-preview": el => run(el, async () => { const draft = S.toolDraft ?? $('[data-in="toolDraft"]').value; let patch;
     try { patch = JSON.parse(draft); } catch (_) { S.toolPreview = { ok: false, error: "That is not valid JSON." }; return; }
