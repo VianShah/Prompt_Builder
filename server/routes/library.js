@@ -595,9 +595,10 @@ r.post('/library/:type/from-transcripts', h(async (req, res) => {
   if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot do this.');
   const type = typeOf(req), sk = await skeletonFor(type);
   if (!aiOn()) throw fail(409, 'Reading transcripts needs an AI model. None is configured.');
-  const { transcripts, info } = req.body || {};
+  const { transcripts, info, rules, variables } = req.body || {};
   const ac = new AbortController(); res.on('close', () => { if (!res.writableEnded) ac.abort(); });
-  const out = await lt.fromTranscripts({ skeleton: sk, info: { ...(info || {}), type }, transcripts, signal: ac.signal });
+  const out = await lt.fromTranscripts({ skeleton: sk, info: { ...(info || {}), type }, transcripts, rules: Array.isArray(rules) ? rules : [],
+    variables: (Array.isArray(variables) ? variables : []).filter(v => /^\w{2,40}$/.test(v)), signal: ac.signal });
   if (ac.signal.aborted) return;
   await audit(req.user, 'library.from-transcripts', { type, calls: (transcripts || []).length, rules: out.rules.length });
   res.json(out);

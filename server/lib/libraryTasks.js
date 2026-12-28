@@ -10,9 +10,12 @@
 // Placeholders: [[param]] = a value filled per agent (client name, product facts...);
 // {{variable}} = a Sarvam call variable, always kept exactly as written.
 const llm = require('./llm');
+const call = require('./callLines');
 
 const TYPES = { collections: 'Collections', sales: 'Sales' };
 const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'section';
+// Every AI step that writes prompt text gets this: the text goes to the agent as it is.
+const AS_PROMPT = `(How to write, not something to put in the texts: each text is the finished instruction the agent reads, speaking to it directly, such as "Ask…" or "If the customer…". Where the agent speaks, always give the actual line to say in quotes, never "introduce yourself", "state the purpose" or "thank the customer". Do not write about how the agent is built or run.)`;
 const clip = (s, n) => String(s || '').slice(0, n);
 const err = msg => Object.assign(new Error(msg), { code: 'invalid_json', publicMessage: msg });
 
@@ -240,7 +243,11 @@ async function libraryFromDocs({ agentType, docs, skeleton, mode }) {
   const body = list.map(d => `=== FILE: ${clip(d.name, 160)} ===\n${clip(d.text, 40000)}`).join('\n\n').slice(0, 180000);
   const req = `Design the prompt structure and the rules for a ${TYPES[agentType] || agentType} phone voice agent (India), using ONLY the client documents below (scripts, product sheets, policies, compliance notes).
 ${skeleton ? `Use this existing structure:\n${skeleton.sections.map(secLine).join('\n')}` : `First propose the structure of the Instructions: the sections in order (e.g. Introduction, Environment, Objective, Compliance and disclosures, Eligibility, Pitch, Objection handling, Consent, Closing). "mandatory" true for sections every agent of this type needs. Mark the product-facts section with "kb": true.`}
-Then write the rules for each section: short, self-contained instructions the agent follows on a call. Use [[snake_case]] placeholders for client-specific values and {{snake_case}} for values that come with each call (customer name, offer amount). ${mode === 'draft' ? `Never invent facts, fees, offers or compliance wording that the documents don't state. Where a detail is needed but missing, write the rule so it reads well without it (no blanks, no brackets, no placeholders for it) and put one short question for the engineer in that rule's "asks" list (e.g. "What is the minimum monthly income?").` : `Never invent facts, fees, offers or compliance wording that the documents don't state; where something is needed but missing, write [CONFIRM: what is missing].`}
+Then write the rules for each section: short, self-contained instructions the agent follows on a call. ${AS_PROMPT} Every rule about something the agent says has this shape, a condition and then the line, in the customer's everyday spoken language (for Hindi: natural Hinglish in Roman script, unless the documents use another):
+When the customer confirms their name:
+Say: "Main <agent name> bol rahi hoon, <client name> se."
+One rule per moment, each its own entry in "rules", and only the moments that matter for the objective: at most 5 per section. Rules on what the agent must or must never do stay plain instructions without a line.${agentType === 'sales' ? '' : ' The agent confirms it is speaking to the customer before it mentions any payment, and never discusses it with anyone else.'}
+ Use [[snake_case]] placeholders for client-specific values and {{snake_case}} for values that come with each call (customer name, offer amount). ${mode === 'draft' ? `Never invent facts, fees, offers or compliance wording that the documents don't state. Where a detail is needed but missing, write the rule so it reads well without it (no blanks, no brackets, no placeholders for it) and put one short question for the engineer in that rule's "asks" list (e.g. "What is the minimum monthly income?").` : `Never invent facts, fees, offers or compliance wording that the documents don't state; where something is needed but missing, write [CONFIRM: what is missing].`}
 
 Reply with only JSON: {${skeleton ? '' : '"greeting": {"desc": ""}, "sections": [{"id": "", "title": "", "mandatory": true, "desc": "", "aliases": [], "kb": false}], '}"rules": [{"section": "section id", "title": "", "text": "", "src": "file name"${mode === 'draft' ? ', "asks": ["question for the engineer"]' : ''}}], "greeting": {"text": "a suggested greeting, or empty"}}
 
@@ -296,6 +303,8 @@ function categoryOf({ section, title, text }) {
 // Nothing is decided for the engineer: every rule is shown, with the reason, to accept, change or reject.
 const ADAPT_CHARS = 18000;
 const personaLine = info => { const p = require('../../shared/blocks').personaById(info && info.persona); return p ? `${p.t} (${p.tone}; ${p.q})` : ''; };
+// A few of the agent's own lines from an uploaded call, without the introduction and anything with a number.
+const callStyle = text => call.parseCall(maskTranscript(clip(text, 20000)), 1).filter(l => l.role === 'agent').slice(3).filter(l => !/\d|\[/.test(l.text) && l.text.split(' ').length > 3).slice(0, 8).map(l => `- ${call.substitute(l.text, 1, [], {})}`).join('\n');
 function clientBrief(info) {
   const i = info || {}, PB = require('../../shared/blocks');
   const levers = (Array.isArray(i.levers) ? i.levers : []).map(id => (PB.leverById(id) || {}).t).filter(Boolean);
@@ -304,9 +313,29 @@ function clientBrief(info) {
     i.product && `Product: ${i.product}`, i.objective && `Objective: ${i.objective}`, i.productDesc && `Client policy and notes: ${i.productDesc}`,
     (i.languages || []).length && `Languages: ${i.languages.join(', ')}`, i.persona && `Persona: ${personaLine(i)}`,
     i.type !== 'sales' && i.bucket && `Bucket: ${PB.bucketT(i.bucket)}`, i.type !== 'sales' && `Consequence and benefit lines this client allows: ${levers.length ? levers.join(', ') : 'none'}`,
+    i.callSample && callStyle(i.callSample) && `How this agent speaks (match the language, script, tone and length in every line you write; never copy names or amounts from it):\n${callStyle(i.callSample)}`,
     i.callingAs === 'agency' && `Calls on behalf of the client as an agency${i.agency ? `: ${i.agency}` : ''}`,
   ].filter(Boolean).join('\n');
 }
+// Text about building or running the agent ("The platform plays the first message…") instead of text for the agent.
+const META = /\b(the|this|your) (platform|model|llm|prompt|voice bot|bot|system prompt)\b|\bthe agent\b|\b(first|intro) message\b|\bdefault_language\b/i;
+const describesPrompt = t => META.test(String(t || ''));
+async function asAgentPrompt(rules, info, signal) {
+  if (!rules.length) return new Map();
+  const r = await llm.json(`These texts describe how a phone voice agent should be built. Turn each into the prompt itself: what the agent is told, addressed as "you".
+Example: "The platform plays the first message, which introduces the agent and asks for the customer. The model never greets again." becomes "Your greeting has already been spoken when the customer answers. Do not greet or introduce yourself again. Continue from their reply."
+Example: "The agent asks for a payment date politely." becomes "Ask for the payment date politely."
+Never use the words platform, model, prompt, bot, "the agent" or "first message". Keep every condition, fact and {{variable}}. Add nothing new. Same language as the text.
+THE AGENT:
+${clientBrief(info)}
+
+TEXTS:
+${rules.map(x => `[${x.id}]\n${clip(x.text, 3000)}`).join('\n\n')}
+
+Reply with only JSON: {"rules": [{"id": "", "text": ""}]}`, { maxTokens: 10000, timeoutMs: 120000, signal });
+  return new Map(((r.data && r.data.rules) || []).filter(x => x && String(x.text || '').trim()).map(x => [String(x.id).replace(/[[\]]/g, ''), String(x.text).trim()]));
+}
+
 async function adaptRules({ rules, info, from, signal }) {
   const list = (rules || []).filter(x => x && String(x.text || '').trim());
   if (!list.length) return { rules: [], provider: null };
@@ -328,6 +357,7 @@ For every rule:
 - A fact only the old client had (a fee, an amount, a helpline number, a link, a deadline, an offer) that the new agent's details don't confirm: replace it with a [[snake_case]] placeholder and set "decision": "review".
 - A rule the new agent doesn't need, or that contradicts its details or policy: set "decision": "drop", and still return the tailored text.
 - Otherwise "decision": "keep".
+- ${AS_PROMPT} When an old rule only describes a line, write that line.
 - Keep every {{call_variable}} exactly as written. Keep what each rule is for, its conditions and its order of steps. Never invent facts, fees or policies.
 - "reason": one short sentence the engineer reads: what you changed, or why it should be dropped or checked.
 - "category": one of compliance, questionnaire, objection, negotiation, persona, knowledge, closing, flow, other.
@@ -341,6 +371,12 @@ Reply with only JSON: {"rules": [{"id": "the rule id", "text": "the tailored rul
     ((r.data && r.data.rules) || []).forEach(x => { if (x && x.id != null && String(x.text || '').trim()) out.set(String(x.id), x); });
   }
   const cats = new Set(Object.keys(CATEGORY_T));
+  const meta = [...out.entries()].filter(([, x]) => describesPrompt(x.text)).map(([id, x]) => ({ id, text: x.text }));
+  for (let k = 0; k < meta.length; k += 20) {
+    try { for (const [id, text] of await asAgentPrompt(meta.slice(k, k + 20), { ...info, callSample: '' }, signal)) if (out.has(id)) out.get(id).text = text; }
+    catch (e) { if (signal && signal.aborted) throw e; /* left as it is and marked for review below */ }
+  }
+  out.forEach(x => { if (describesPrompt(x.text) && x.decision === 'keep') { x.decision = 'review'; x.reason = 'This still describes the agent instead of telling it what to do. Edit it before you accept it.'; } });
   return {
     provider,
     rules: list.map(x => { const a = out.get(String(x.id));
@@ -363,7 +399,7 @@ ${clientBrief(info)}
 For each section:
 - "ranked": every candidate ref with "fit" (0–100: 90+ fits as is, 60–89 fits after tailoring, under 60 poor fit) and a one-sentence "reason" tied to the client's details.
 - "use": the refs this agent should use (several when they cover different behaviours; never two that cover the same behaviour).
-- When the best fit is under ${WEAK}, or the section has no candidates and is mandatory: "suggest" a better rule written for this client — {"title": "", "text": ""}. Use only the client's details; put any missing fact in a [[snake_case]] placeholder; never invent fees, offers or policy.${skeleton.agentType !== 'sales' ? ' Write it in the best, most natural words for this client\'s objective and persona, free of compliance boilerplate the client has not asked for; do not fabricate threats of police, arrest, jail or third-party contact.' : ''}
+- When the best fit is under ${WEAK}, or the section has no candidates and is mandatory: "suggest" a better rule written for this client — {"title": "", "text": ""}. Use only the client's details; put any missing fact in a [[snake_case]] placeholder; never invent fees, offers or policy. ${AS_PROMPT}${skeleton.agentType !== 'sales' ? ' Write it in the best, most natural words for this client\'s objective and persona, free of compliance boilerplate the client has not asked for; do not fabricate threats of police, arrest, jail or third-party contact.' : ''}
 - "note": one sentence on why the library is strong or weak here.
 
 ${secs.map(s => `## SECTION ${s.id}: ${s.title}${s.mandatory ? ' (mandatory)' : ''}${s.desc ? ` — ${s.desc}` : ''}\n${(candidates[s.id] || []).map(c => `[${c.ref}] ${c.title}${c.status === 'approved' ? ' (approved)' : ''}${c.tags ? ` · ${c.tags}` : ''}\n${clip(c.purpose, 160)}\n${clip(c.text, 700)}`).join('\n\n') || '(no candidates)'}`).join('\n\n').slice(0, 150000)}
@@ -448,29 +484,128 @@ function maskTranscript(text, names = {}) {
 const COERCIVE = /\b(police|jail|arrest|fir\b|court case|legal action|criminal|warrant|seize|confiscat|your (family|neighbou?rs?|office|employer|boss)|tell (your|everyone)|shame|disgrace|blacklist|threat|we will come to your (home|house|office))/i;
 const coercive = t => (String(t).match(COERCIVE) || [])[0] || null;
 
-async function fromTranscripts({ skeleton, info, transcripts, signal }) {
+// A call that worked, turned into the agent's own prompt: the words come from the call exactly (see
+// lib/callLines.js), the layout from the agent being copied. rules: that agent's rules [{ id, section, title,
+// text }]; a block says which of them it replaces, and the rest stay to fill the gaps.
+const situational = (situation, body, other) => `Only in this situation: ${situation}\n${body}${other ? '\nDo not mention the loan, any amount or why you are calling to anyone but the customer.' : ''}`;
+async function fromTranscripts({ skeleton, info, transcripts, rules, variables, signal }) {
   const list = (transcripts || []).filter(d => d && String(d.text || '').trim().length > 40).slice(0, 15);
   if (!list.length) throw err('Add at least one call transcript.');
-  const names = { lender: [], persona: [info && info.agentName].filter(Boolean) };
-  const body = list.map(d => `=== CALL: ${clip(d.name, 120)} ===\n${clip(maskTranscript(d.text, names), 30000)}`).join('\n\n').slice(0, 150000);
-  const req = `These are real ${TYPES[(info && info.type) || 'collections'] || 'collections'} phone calls (India). Learn how the agent talks: greeting, introduction, identity check, how it explains the reason for the call, negotiation, objection handling, closing, and the exact words and phrases that worked with customers.
-Write rules for a new voice agent for ${clip(info && info.client, 80) || 'the client'}, in this structure:
-${skeleton.sections.map(s => `- ${s.id}: ${s.title}`).join('\n')}
-Each rule: one short instruction the agent follows, with example phrases in quotes where they help. Say whether the calls show it worked (the customer agreed, stayed or gave a date) or did not (the customer refused, got angry or hung up). Write "worked" false only to warn against a pattern.
-Replace every customer name with {{customer_name}} and any amount or date with {{amount}} / {{due_date}}. Never copy personal details. Never include threats, coercion, or talk of the debt with anyone but the customer.
-Reply with only JSON: {"greeting": "first line the agent says, or empty", "rules": [{"section": "section id", "title": "", "text": "", "worked": true, "evidence": "a short quote from the calls, max 160 characters", "call": "call name"}]}
+  const i = info || {}, own = (rules || []).filter(x => x && x.id && String(x.text || '').trim()).slice(0, 150);
+  const calls = list.map((d, n) => ({ no: n + 1, name: clip(d.name, 120), lines: call.parseCall(maskTranscript(clip(d.text, 30000)), n + 1, i.agentName) }));
+  const byRef = new Map(calls.flatMap(c => c.lines.map(l => [l.ref, { ...l, call: c }])));
+  const body = calls.map(c => `=== CALL ${c.no}: ${c.name} ===\n${c.lines.map(l => `${l.role === 'customer' ? '      ' : `<<${l.ref}>>`} ${l.role === 'unknown' ? l.label || 'Speaker?' : l.role === 'agent' ? 'Agent' : 'Customer'}: ${l.text}`).join('\n')}`).join('\n\n').slice(0, 150000);
+  const req = `These ${TYPES[i.type || 'collections'] || 'collections'} phone calls (India) went well, and their wording is approved. Build the prompt of a new voice agent that talks exactly as the agent does in them.
 
+Every agent line has a number like <<1.4>>. Refer to a line only by that number; it is replaced by the exact words. Never type, translate, shorten or improve a spoken line yourself.
+
+STRUCTURE (section ids):
+${skeleton.sections.map(secLine).join('\n')}
+
+Return "blocks", in the order of the call. One block per moment (opening after the greeting, reason for the call, asking for payment, one objection, closing…):
+- "section": the section id it belongs to. "title": 2–6 words.
+- "steps": what happens in that moment, in order. Each step has "when" and "say".
+  "when": only the condition, in a few plain words, starting with When, If or After, e.g. "When the customer confirms their name", "If they say they have no money now". The first step of every block needs one: say what has just happened (e.g. "When the customer confirms their name", "Once they give a date"). Later steps may leave it empty. Never describe what the agent says or does there.
+  "say": the line numbers to speak, e.g. ["1.3", "1.4"]. Keep lines the agent said together in one step.
+- "situation": empty for the main conversation. For a moment that doesn't happen on every call (someone else answers, a wrong number, the customer is driving, a dispute), name it, e.g. "Someone else answers the phone". Never make such a moment part of the normal flow. Put everything said in one situation in one block, with all its steps.
+- "speaksTo": "customer", or "other" when the person on the line is not the customer.
+- "replaces": ids of the EXISTING RULES that govern the same moment, so that the agent isn't told two things. Leave out rules on compliance, facts, tools, variables or language.
+Use every agent line that carries the conversation, each once. Skip half-words and lines cut off by the other speaker. When two calls handle the same moment, use the lower-numbered call's lines.
+
+"greeting": the line numbers of the agent's very first words, up to the first question. They are played before the conversation starts, so don't use them in blocks.
+"replace": every value that belongs to that one call, exactly as it is written in the lines, in every spelling and script used: customer name → customer_name, the agent's own name → agent_name, the lender or company → client_name, amounts, dates and other personal values → a variable${(variables || []).length ? ` (use one of these where it fits: ${variables.slice(0, 60).join(', ')})` : ' such as amount or due_date'}. "find" is only the value itself, never the words around it.
+${own.length ? `
+EXISTING RULES of the agent being copied. Follow their layout and way of writing instructions, never their spoken words:
+${own.map(x => `[${x.id}] ${x.section}${x.title ? ` · ${clip(x.title, 80)}` : ''}\n${clip(x.text, 500)}`).join('\n\n').slice(0, 60000)}
+` : ''}
 CALLS:
-${body}`;
-  const r = await llm.json(req, { maxTokens: 12000, timeoutMs: 360000, signal });
-  const d = r.data || {}, ids = new Set(skeleton.sections.map(s => s.id));
-  const rules = (d.rules || []).filter(x => x && String(x.text || '').trim()).slice(0, 80).map(x => {
-    const text = String(x.text).trim(), section = ids.has(x.section) ? x.section : ids.has(slug(x.section)) ? slug(x.section) : skeleton.sections[0].id;
-    return { section, title: clip(x.title || 'From calls', 80), text, worked: x.worked !== false, evidence: clip(maskTranscript(x.evidence || '', names), 200), call: clip(x.call, 120),
-      category: categoryOf({ section, title: x.title, text }), flag: coercive(text) };
-  });
-  return { rules, greeting: coercive(d.greeting) ? '' : clip(d.greeting, 600), masked: true, provider: r.provider };
+${body}
+
+Reply with only JSON: {"greeting": ["1.1"], "replace": [{"call": 1, "find": "", "var": ""}], "blocks": [{"section": "", "title": "", "situation": "", "speaksTo": "customer", "steps": [{"when": "", "say": ["1.3"]}], "replaces": []}]}`;
+  const main = llm.json(req, { maxTokens: 12000, timeoutMs: 150000, signal }); // the steps together stay inside Vercel's 300 s
+  main.catch(() => {}); // awaited below, after the values call that runs beside it
+  // Values of the one call are asked for again on their own: a missed name would put a real customer in the prompt.
+  const values = await llm.json(`Find every value in these call lines that belongs to that one call: each person's name (customer, agent, family), the lender or company, amounts, dates, and other personal values. Check every call separately.
+"var": customer_name, agent_name (the caller's own name), client_name (lender or company), and for the rest ${(variables || []).length ? `one of: ${variables.slice(0, 60).join(', ')}, or a new` : 'a'} snake_case name such as emi_amount, due_date or promise_date. "find" is only the value, exactly as written, in every spelling and script used.
+LINES (call number, then the line):
+${calls.map(c => c.lines.filter(l => l.role !== 'customer').map(l => `${c.no} | ${l.text}`).join('\n')).join('\n').slice(0, 60000)}
+
+Reply with only JSON: {"replace": [{"call": 1, "find": "", "var": ""}]}`, { maxTokens: 4000, timeoutMs: 120000, signal });
+  const r = await main;
+  const d = r.data || {}, ids = new Set(skeleton.sections.map(s => s.id)), ownIds = new Set(own.map(x => x.id));
+  // Lines the first pass left out are asked for once more, so nothing that was said is lost by accident.
+  const spoken = [...byRef.values()].filter(l => l.role === 'agent').map(l => l.ref);
+  const placed = b => (Array.isArray(b) ? b : []).flatMap(x => (x && Array.isArray(x.steps) ? x.steps : []).flatMap(y => [].concat((y && y.say) || []))).map(x => String(x).replace(/[<>\s]/g, ''));
+  const gotGreet = (Array.isArray(d.greeting) ? d.greeting : []).map(x => String(x).replace(/[<>\s]/g, ''));
+  const left = spoken.filter(x => !placed(d.blocks).includes(x) && !gotGreet.includes(x));
+  if (left.length && placed(d.blocks).length) {
+    const more = await llm.json(`${req}\n\nThe other lines are already placed. Return "blocks" ONLY for these lines: ${left.map(x => `<<${x}>>`).join(' ')}. Leave out one only if it is a half-word, was cut off, or repeats the first question of the call.`, { maxTokens: 6000, timeoutMs: 50000, signal }).catch(e => { if (signal && signal.aborted) throw e; return { data: null }; });
+    d.blocks = [...d.blocks, ...((more.data && Array.isArray(more.data.blocks) && more.data.blocks) || [])];
+  }
+  const names = { agent_name: i.agentName, client_name: i.client };
+  const has = new Set(), replace = [...((values.data && values.data.replace) || []), ...(Array.isArray(d.replace) ? d.replace : [])]
+    .filter(x => { const k = x && `${x.call}|${String(x.find).toLowerCase()}`; return x && !has.has(k) && has.add(k); });
+  const usable = ref => { const l = byRef.get(ref); return l && l.role !== 'customer' ? l : null; };
+  const line = ref => { const l = usable(ref); return l ? call.substitute(l.text, l.call.no, replace, names) : null; };
+  const greetRefs = (Array.isArray(d.greeting) ? d.greeting : []).map(x => String(x).replace(/[<>\s]/g, '')).filter(usable).slice(0, 6);
+  const used = new Set(greetRefs), replaced = [], out = [];
+  const afterGreeting = greetRefs.length && /\?$/.test(byRef.get(greetRefs[greetRefs.length - 1]).text) ? spoken[spoken.indexOf(greetRefs[greetRefs.length - 1]) + 1] : null;
+  // The same words in a second call are the same line.
+  const seen = new Map(greetRefs.map(x => [line(x).toLowerCase(), x]));
+  const again = x => { const k = line(x).toLowerCase(), first = seen.get(k); if (first && first !== x) { used.add(x); return true; } seen.set(k, x); return false; };
+  for (const b of (Array.isArray(d.blocks) ? d.blocks : []).slice(0, 80)) {
+    if (!b) continue;
+    const replaces = (Array.isArray(b.replaces) ? b.replaces : []).map(String).filter(x => ownIds.has(x));
+    const steps = (Array.isArray(b.steps) ? b.steps : []).filter(Boolean).map(x => ({ when: call.cue(x.when), say: [].concat(x.say || []).map(v => String(v).replace(/[<>\s]/g, '')) }));
+    const said = steps.flatMap(x => x.say), taken = new Set(used);
+    steps.forEach(x => { x.say = x.say.filter(v => usable(v) && !taken.has(v) && !again(v) && taken.add(v)); });
+    const refs = steps.flatMap(x => x.say);
+    if (!refs.length) { if (said.some(x => greetRefs.includes(x))) replaced.push(...replaces); continue; }
+    const section = ids.has(b.section) ? b.section : ids.has(slug(b.section)) ? slug(b.section) : skeleton.sections[0].id;
+    const first = steps.find(x => x.say.length);
+    // The line right after the greeting's question always waits for the customer's answer.
+    if (afterGreeting && first.say[0] === afterGreeting) first.when = 'When the customer confirms it is them';
+    if (!first.when && !(b.situation || b.speaksTo === 'other')) first.when = `When it is time for this step (${clip(b.title || 'from the call', 80)})`;
+    let text = steps.filter(x => x.say.length).map(x => `${x.when ? `${x.when}:\n` : ''}Say: "${x.say.map(line).join(' ').replace(/["“”]/g, "'")}"`).join('\n');
+    const other = b.speaksTo === 'other', situation = clip(b.situation, 120).trim();
+    refs.forEach(x => used.add(x));
+    // One situation, one block.
+    const same = situation || other ? out.find(o => o.other === other && o.situation.toLowerCase() === (situation || 'Someone else answers').toLowerCase()) : null;
+    if (same) {
+      const body = `${same.body}\n${text}`;
+      same.body = body; same.text = situational(same.situation, body, other); same.lines += refs.length; same.replaces.push(...replaces); replaced.push(...replaces);
+      same.flag = same.flag || (other && call.toldOther(body) ? `“${call.toldOther(body)}” said to someone who isn't the customer` : coercive(body)); continue;
+    }
+    const body = text;
+    if (situation || other) text = situational(situation || 'Someone else answers', text, other);
+    const told = other ? call.toldOther(body) : null, bad = coercive(refs.map(line).join(' '));
+    const at = [...new Set(refs.map(x => byRef.get(x).call.name || `call ${byRef.get(x).call.no}`))];
+    const asks = call.fixedValue(refs.map(line).join(' ')) ? ['This line still holds a fixed amount or date. Make it a variable if it changes per customer.'] : [];
+    out.push({ section, title: clip(b.title || 'From the call', 80), text, situation: situation || (other ? 'Someone else answers' : ''), other, body, call: clip(at.join(', '), 200), lines: refs.length, replaces, asks,
+      category: categoryOf({ section, title: b.title, text }), flag: told ? `“${told}” said to someone who isn't the customer` : bad });
+    replaced.push(...replaces);
+  }
+  if (!out.length && !greetRefs.length) throw err("The AI couldn't place any of the agent's lines. Check that the transcript marks who is speaking, e.g. \"Agent:\" and \"Customer:\", then try again.");
+  // Which of the copied agent's rules these blocks take over, asked on its own once the blocks are known.
+  if (own.length && out.length) {
+    const m = await llm.json(`A voice agent's prompt has NEW BLOCKS (what it now says, from a real call) and OLD RULES. For each old rule, decide whether a new block already governs the same moment of the call, so that keeping both would tell the agent two different things to do or say. Rules on compliance, calling hours, facts, tools, variables, language or tone are never replaced, and neither is a rule for a case no new block handles.
+NEW BLOCKS:
+${greetRefs.length ? `[greeting] First line of the call: ${greetRefs.map(line).join(' ')}\n` : ''}${out.map((b, n) => `[${n}] ${b.title}\n${b.text}`).join('\n')}
+
+OLD RULES:
+${own.map(x => `[${x.id}] ${x.section}${x.title ? ` · ${clip(x.title, 80)}` : ''}\n${clip(x.text, 400)}`).join('\n\n').slice(0, 60000)}
+
+Reply with only JSON: {"replaced": [{"rule": "old rule id", "block": "new block number or greeting"}]}`, { maxTokens: 6000, timeoutMs: 60000, signal }).catch(e => { if (signal && signal.aborted) throw e; return { data: null }; }); // on failure, the blocks' own "replaces" still apply
+    for (const x of (m.data && m.data.replaced) || []) {
+      const id = String((x && x.rule) || '').replace(/[[\]]/g, ''); if (!ownIds.has(id)) continue;
+      replaced.push(id); const b = out[Number(x.block)]; if (b && !out.some(o => o.replaces.includes(id))) b.replaces.push(id);
+    }
+  }
+  const greeting = greetRefs.map(line).join(' ');
+  const agentLines = [...byRef.values()].filter(l => l.role === 'agent');
+  return { rules: out.map(({ body, other, ...x }) => x), replaced: [...new Set(replaced)], greeting: coercive(greeting) ? '' : clip(greeting, 600), masked: true, provider: r.provider,
+    unused: agentLines.filter(l => !used.has(l.ref)).map(l => line(l.ref)).slice(0, 60), agentLines: agentLines.length };
 }
 
-module.exports = { maskTranscript, fromTranscripts, coercive, TYPES, slug, deriveSkeleton, extractRules, mergeSection, pickBestSection, bestModules, refineRule, refineWithAnswers, bucketWording, libraryFromDocs, splitBySkeleton,
+module.exports = { describesPrompt, maskTranscript, fromTranscripts, coercive, TYPES, slug, deriveSkeleton, extractRules, mergeSection, pickBestSection, bestModules, refineRule, refineWithAnswers, bucketWording, libraryFromDocs, splitBySkeleton,
   CATEGORY_T, categoryOf, adaptRules, recommend, localFit, agentProfile, normProfile, clientBrief, WEAK };
