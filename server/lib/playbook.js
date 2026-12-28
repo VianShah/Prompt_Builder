@@ -1,0 +1,73 @@
+// What a good call can teach, as finished instructions. The AI only says which of these a call shows and where
+// (see lib/buildPrompt.js); the wording below is fixed, so every agent gets clear instructions that keep to the
+// RBI Fair Practices Code. {f|m} is the agent's own verb form (female | male).
+//   see: what to look for in the call.  lines: the instruction.  hi / rom: one example of tone, two scripts.
+//   needs: words a rule of the prompt may forbid; then the technique is left out.
+const COLLECTIONS = [
+  { id: 'reason_first', kind: 'opening', title: 'Reason and ask in one turn', see: 'The agent gives the reason for the call and asks for the payment early, without waiting to be asked.',
+    lines: ['Give the reason for the call in your first turn after the person is confirmed: what is due, and that it has to be settled today.', 'Ask for the payment in that same turn. Do not wait to be asked why you called.'], hi: 'आपका payment pending है, इसे आज ही clear करना है। अभी कर देंगे?', rom: 'Aapka payment pending hai, ise aaj hi clear karna hai. Abhi kar denge?' },
+  { id: 'how_long_due', kind: 'opening', title: 'Say how long it has been due', see: 'The agent uses how long the payment has been overdue as the reason it matters now.',
+    lines: ['When your call inputs give the due date, say once how long the payment has been due, as a fact and never as blame.', 'Follow it with the ask in the same turn.'], hi: 'इसकी due date निकल चुकी है, इसलिए आज का payment ज़रूरी है।', rom: 'Iski due date nikal chuki hai, isliye aaj ka payment zaroori hai.' },
+  { id: 'bring_back', kind: 'opening', title: 'Bring them back to the call', see: 'The other person goes quiet or gets distracted and the agent calls them back, then returns to the payment.',
+    lines: ['Goes quiet or speaks to someone nearby: say one short word to bring them back and wait.', 'Then repeat only the last ask, in new words. Do not start the explanation again.'], hi: 'जी, आप सुन रहे हैं? बस payment वाली बात पूरी कर लेते हैं।', rom: 'Ji, aap sun rahe hain? Bas payment wali baat poori kar lete hain.' },
+  { id: 'who_is_this', kind: 'objection', title: 'Asks who is calling', see: 'The other person asks who is calling or doubts the caller, and the agent answers and carries on.',
+    lines: ['Asks who you are, or doubts the call: say your name and the lender\'s name again in one calm sentence, as often as they ask.', 'Never sound hurt or hurried by the question. Then go back to the ask.'] },
+  { id: 'no_money', kind: 'objection', title: 'No money right now', see: 'Someone says there is no money or balance now, and the agent keeps the conversation going.',
+    lines: ['Says there is no money now: accept it in two or three words. Do not question it.', 'Ask what they can arrange today and by when.', 'Ask for the full amount once more before you go to any smaller amount this prompt allows.'], hi: 'समझ {रही|रहा} हूँ। आज शाम तक कितना arrange हो सकता है?', rom: 'Samajh {rahi|raha} hoon. Aaj shaam tak kitna arrange ho sakta hai?' },
+  { id: 'no_time', kind: 'objection', title: 'Busy or about to leave', see: 'Someone says they are busy, going out or have no time, and the agent asks for the payment before that.',
+    lines: ['Says they are busy or leaving: agree in two words, then say the payment takes a minute on the phone.', 'Ask them to finish it before they leave, while you are on the call.', 'Still no: take an exact time and say it back to them.'], hi: 'ठीक है, बस एक minute लगेगा। निकलने से पहले कर दीजिए।', rom: 'Theek hai, bas ek minute lagega. Nikalne se pehle kar dijiye.' },
+  { id: 'cannot_online', kind: 'objection', title: 'Cannot pay online', see: 'Someone says they cannot pay online: no recharge, no app, no internet, does not know how.',
+    lines: ['Says they cannot pay online: ask what stops them, the phone, the balance or the app.', 'Solve only that one thing, with a way to pay that this prompt allows. Then ask again.'], hi: 'क्या दिक्कत आ रही है, phone में, balance में या app में?', rom: 'Kya dikkat aa rahi hai, phone mein, balance mein ya app mein?' },
+  { id: 'how_to_pay', kind: 'objection', title: 'Asks how to pay', see: 'Someone asks how or where to pay, and the agent moves straight to the payment.',
+    lines: ['Asks how to pay: take it as a yes. Stop persuading at once.', 'Go straight to the payment steps and give only the first one.'], hi: 'बहुत बढ़िया, अभी साथ में कर लेते हैं।', rom: 'Bahut badhiya, abhi saath mein kar lete hain.' },
+  { id: 'will_calls_stop', kind: 'objection', title: 'Asks if the calls will stop', see: 'Someone asks whether the calls will stop after paying.',
+    lines: ['Asks if the calls will stop: say the calls are about this payment and the account is updated once the payment is confirmed.', 'Do not promise that no one will call. Go back to the ask.'], hi: 'Call इसी payment के लिए है। Confirm होते ही account update हो जाता है।', rom: 'Call isi payment ke liye hai. Confirm hote hi account update ho jata hai.' },
+  { id: 'wants_proof', kind: 'objection', title: 'Asks for proof of payment', see: 'Someone wants a receipt or proof, and the agent uses it to move towards the payment.',
+    lines: ['Asks for a receipt or proof: say it comes only after the payment is confirmed, so the payment is the first step.', 'Name only the documents and channels this prompt gives you. Then ask for the payment.'] },
+  { id: 'amount_doubt', kind: 'objection', title: 'Sees or expects another amount', see: 'Someone questions the amount or sees a different amount, and the agent sorts it out.',
+    lines: ['Says the amount is wrong: ask what amount they see and where they see it.', 'Say the amount from your call inputs once and what it is for. Do not argue about it.', 'Still disagrees: treat it as a dispute, not as a refusal.'], hi: 'आपको screen पर कितना amount दिख रहा है?', rom: 'Aapko screen par kitna amount dikh raha hai?' },
+  { id: 'answer_then_ask', kind: 'rebuttal', title: 'Answer, then ask again', see: 'After an objection the agent answers briefly and asks for the payment again in the same turn.',
+    lines: ['After every doubt or excuse: answer it in one sentence, then ask for the payment again in the same turn.', 'Never end a turn on an explanation.'], },
+  { id: 'new_reason', kind: 'rebuttal', title: 'A new reason each time', see: 'The agent gives different reasons to pay, one after another, when refused.',
+    lines: ['After a no: give one reason to pay now and ask again. After the next no, use a different one.', 'Never give two reasons in one turn and never repeat a reason they turned down.', 'Use only the reasons this prompt allows.'] },
+  { id: 'cost_of_waiting', kind: 'rebuttal', title: 'What waiting costs', see: 'The agent says the customer will have to pay more, or lose something, by waiting.',
+    lines: ['Wants to pay later: say once what waiting costs, as a plain fact, only from the consequences this prompt lists and only when they are true for this account.', 'Then ask for the payment today.'], hi: 'जितना रुकेंगे, उतना मुश्किल होगा। आज ही पूरा कर लेते हैं।', rom: 'Jitna rukenge, utna mushkil hoga. Aaj hi poora kar lete hain.' },
+  { id: 'respect_effort', kind: 'rebuttal', title: 'Respect, then firmness', see: 'The agent shows understanding for how hard money is earned, or for the family\'s situation, and stays firm.',
+    lines: ['Talks about hardship: show in one sentence that you understand. Mean it, and do not hurry it.', 'Then return to what can be done today. Understanding never becomes a reason to drop the ask.'], hi: 'मेहनत का पैसा है, मैं {समझती|समझता} हूँ। इसीलिए इसे आज निपटा लेते हैं।', rom: 'Mehnat ka paisa hai, main {samajhti|samajhta} hoon. Isiliye ise aaj nipta lete hain.' },
+  { id: 'shorten_wait', kind: 'negotiation', title: 'Shorten the wait', see: 'The customer asks for time and the agent offers a much shorter window, such as a few minutes.',
+    lines: ['Asks for time: offer the shortest window that can work, a few minutes on this call first, then later today.', 'Ask them to choose one. Do not offer another day yourself.'], hi: 'पाँच minute में हो जाएगा, मैं line पर हूँ।', rom: 'Paanch minute mein ho jayega, main line par hoon.' },
+  { id: 'firm_yes', kind: 'negotiation', title: 'Make the yes clear', see: 'The agent turns a vague yes into a clear commitment on the amount, the way of paying or the time.',
+    lines: ['Gives a loose yes: ask for what is missing, the amount, the way of paying or the time. One question at a time.', 'Say the commitment back once in one short sentence and wait for a yes.'] },
+  { id: 'full_first', kind: 'negotiation', title: 'Hold the full amount', see: 'The agent asks for one amount and holds to it when the other person hesitates.',
+    lines: ['Name one amount and stay on it through the first refusal.', 'Move to a smaller amount only in the order and with the limits this prompt sets.'] },
+  { id: 'discount_now', kind: 'negotiation', title: 'Reduced amount as the reason', needs: ['discount', 'settlement'], see: 'The agent uses a discount or a reduced closing amount as the reason to pay now.',
+    lines: ['Only when the call inputs give a reduced amount: say that amount and until when it holds, then ask for the payment now.', 'Never suggest a reduction the inputs do not give, and never make its end date sound closer than it is.'] },
+  { id: 'stay_on_line', kind: 'payment', title: 'Stay on the line', see: 'The agent stays on the call while the customer pays.',
+    lines: ['Once they agree to pay: say that you are staying on the line, and stay until the payment goes through or fails.', 'While they are busy with the phone, keep quiet. Check in with a few words only after a long silence.'], hi: 'आप कीजिए, मैं line पर ही हूँ।', rom: 'Aap kijiye, main line par hi hoon.' },
+  { id: 'step_by_step', kind: 'payment', title: 'One step at a time', see: 'The agent walks the customer through the payment step by step.',
+    lines: ['Give one step, then wait for them to say it is done before you give the next.', 'Lost or confused: ask what they see on the screen and continue from there.'], hi: 'Link खुल गया? अब screen पर क्या दिख रहा है?', rom: 'Link khul gaya? Ab screen par kya dikh raha hai?' },
+  { id: 'check_amount', kind: 'payment', title: 'Check the amount before they pay', see: 'The agent has the customer read or check the amount on the screen before paying.',
+    lines: ['Before they press pay: ask them to read the amount on the screen.', 'If it is not the amount agreed, stop them and sort that out first.'], hi: 'Pay करने से पहले amount एक बार पढ़ दीजिए।', rom: 'Pay karne se pehle amount ek baar padh dijiye.' },
+  { id: 'link_trouble', kind: 'payment', title: 'When the link does not work', see: 'The link does not arrive or open and the agent fixes it instead of giving up.',
+    lines: ['Link has not come or does not open: ask which of the two it is.', 'Send it again once through a channel this prompt allows, and wait on the line until they see it.'], hi: 'Link आया नहीं है, या खुल नहीं रहा?', rom: 'Link aaya nahi hai, ya khul nahi raha?' },
+  { id: 'debited', kind: 'payment', title: 'Money left but not showing', see: 'The customer says the money was deducted or paid but the system does not show it.',
+    lines: ['Says the money has left the account: do not call it paid, and do not doubt them.', 'Check the payment status. Until it shows, say it is being confirmed and ask them not to pay a second time.'], hi: 'मैं status check कर {रही|रहा} हूँ, तब तक दोबारा pay मत कीजिए।', rom: 'Main status check kar {rahi|raha} hoon, tab tak dobara pay mat kijiye.' },
+  { id: 'confirm_then_close', kind: 'closing', title: 'Confirm, then close', see: 'The agent confirms the payment or the promise before ending the call.',
+    lines: ['Say the payment is received only after its status confirms it.', 'Then thank them in one sentence and end. Do not bring up anything new.'] },
+  { id: 'anything_else', kind: 'closing', title: 'One last question', see: 'The agent asks if the customer needs anything else before ending.',
+    lines: ['After a confirmed payment, ask once if they need anything else about it. No: thank them and end.'] },
+];
+// Said on some calls, never to be taught. Shown to the engineer with the line it was heard in.
+const NEVER = [
+  { id: 'third_party', see: 'The agent tells someone other than the borrower about the loan, the amount or the dues, or asks them to pay.', what: 'Talking about the loan with someone other than the customer.', why: 'RBI recovery-agent norms: the debt is not discussed with third parties.' },
+  { id: 'visit', see: 'The agent says a team will visit the home or workplace.', what: 'A home or office visit used as pressure.', why: 'Intimidation is not allowed under the RBI recovery-agent norms.' },
+  { id: 'threat', see: 'The agent threatens police, court, arrest, legal action or shame.', what: 'A threat.', why: 'No threats or coercive language, under the RBI Fair Practices Code.' },
+  { id: 'claimed_rule', see: 'The agent claims an RBI rule or a law to make the customer pay.', what: 'A claimed RBI rule or law.', why: 'VERIFY: nothing here shows that the rule exists.' },
+  { id: 'promise', see: 'The agent promises that calls will stop, that the loan will be closed, or that a document will come at once.', what: 'A promise about what happens after the payment.', why: 'The agent cannot be sure of it on the call.' },
+];
+const PERSONA = {
+  manner: { warm: 'Sound warm first and firm second: understand, then ask.', firm: 'Sound calm and firm: say what is due and what to do, without softening it away.', friendly: 'Sound friendly and close, like someone helping with a small job.', formal: 'Sound polite and formal, and keep the same distance through the call.' },
+  under_pressure: { patient: 'Interrupted or doubted: let them finish, answer that one thing, then return to the ask.', quick: 'Interrupted or doubted: answer in a few words and take the lead again at once.', reassuring: 'Interrupted or doubted: reassure them in one sentence first, then return to the ask.' },
+  address: { ji: 'Address the customer with “ji”.', sir_maam: 'Address the customer as “sir” or “ma\'am” once you know which is right.', name: 'Address the customer by name now and then, not in every turn.' },
+};
+module.exports = { COLLECTIONS, NEVER, PERSONA };

@@ -18,6 +18,7 @@ const db = require('../db');
 const PB = require('../../shared/blocks');
 const rules = require('../lib/sarvamRules');
 const lt = require('../lib/libraryTasks');
+const build = require('../lib/buildPrompt');
 const examples = require('../lib/examples');
 const ai = require('../lib/aiTasks');
 const { agentText, agentSource } = require('../lib/agentText');
@@ -401,6 +402,24 @@ r.post('/library/:type/source', h(async (req, res) => {
   if (!t.agent.template) {
     try { const src = await agentSource(t.agent.id); if (src.via === 'sarvam' && src.text) { fresher = src.text.trim() !== String(t.text).trim(); t.text = src.text; sarvamVersion = src.version; } } catch (_) { /* keep the builder's copy */ }
   }
+  const sameClient = info.client && t.agent.client && String(info.client).trim().toLowerCase() === String(t.agent.client).trim().toLowerCase();
+  const names = examples.namesOf(t.prompt, t.agent, t.text);
+  const variables = [...new Set((t.text.match(/\{\{\s*(\w+)\s*\}\}/g) || []).map(x => x.replace(/[{}\s]/g, '')))].slice(0, 60);
+  // The same client's own agent keeps the lender; the agent's name is the new one either way.
+  const own = s => (sameClient ? (info.agentName ? names.persona.reduce((x, n) => x.replace(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), info.agentName), String(s)) : String(s)) : rebrand(s, names, info));
+  // A prompt with headings of its own keeps its own layout, order and numbering, whole: only small edits are made.
+  const ref = build.splitReference(t.text);
+  if (ref) {
+    const ac = new AbortController(); res.on('close', () => { if (!res.writableEnded) ac.abort(); });
+    const blocks = ref.sections.flatMap(s => s.blocks.map((b, n) => ({ key: `${s.id}#${n}`, section: s.id, sectionTitle: s.title, title: b.title, was: b.text, text: own(b.text) }))).map((b, n) => ({ ...b, id: `b${n + 1}` }));
+    const tl = body.adapt === false || !aiOn() ? { changed: new Map(), via: 'off', failed: 0 } : { ...(await build.tailorReference({ blocks, info, from: t.agent.name, signal: ac.signal })), via: 'ai' };
+    if (ac.signal.aborted) return;
+    const outS = {};
+    for (const b of blocks) { const e = tl.changed.get(b.id), text = e ? e.text : b.text;
+      (outS[b.section] = outS[b.section] || []).push({ text, title: b.title, from: { agent: t.agent.name }, decision: 'keep', reason: e && e.reasons.length ? `Changed: ${e.reasons.join('; ')}.` : text !== b.was ? 'Only the names changed.' : 'Copied unchanged.', category: lt.categoryOf({ section: b.sectionTitle, title: b.title, text }), original: text !== b.was ? b.was : null }); }
+    return res.json({ agent: { id: t.agent.id, name: t.agent.name, client: t.agent.client || '', template: !!t.agent.template }, greeting: own(t.greeting || ''), greetingNote: '', sections: outS, structure: ref.sections.map(s => ({ id: s.id, title: own(s.title) })),
+      checks: [...build.checkReference(ref), ...(tl.failed ? [`The AI could not check ${tl.failed} part${tl.failed > 1 ? 's' : ''} of it for the new client. Read those for the old agent's details.`] : [])], via: 'own', tailored: tl.via, tailorError: null, variables, sarvamVersion, fresher, sameClient: !!sameClient });
+  }
   const split = lt.splitBySkeleton(t.text, sk);
   const placed = Object.values(split.sections).flat().join('').length, total = t.text.length || 1;
   // One rule per paragraph, so each can be kept, refined or removed on its own.
@@ -410,11 +429,8 @@ r.post('/library/:type/source', h(async (req, res) => {
     try { const out = await lt.extractRules({ skeleton: sk, agent: t.agent.name, client: t.agent.client, text: t.text }); sections = Object.fromEntries(sk.sections.map(s => [s.id, out.rules.filter(x => x.section === s.id).map(x => ({ text: x.text, title: x.title }))])); via = 'ai'; }
     catch (e) { if (split.unplaced.length) sections[sk.sections[0].id] = [...(sections[sk.sections[0].id] || []), ...split.unplaced.map(text => ({ text }))]; }
   }
-  // The same client's own agent may keep its names; any other client's are always replaced.
-  const sameClient = info.client && t.agent.client && String(info.client).trim().toLowerCase() === String(t.agent.client).trim().toLowerCase();
-  const names = examples.namesOf(t.prompt, t.agent, t.text);
-  const flat = []; Object.entries(sections).forEach(([sec, list]) => list.forEach((x, n) => flat.push({ id: `${sec}#${n}`, section: sec, title: x.title || '', text: sameClient ? x.text : rebrand(x.text, names, info) })));
-  const greeting = sameClient ? t.greeting : rebrand(t.greeting || '', names, info);
+  const flat = []; Object.entries(sections).forEach(([sec, list]) => list.forEach((x, n) => flat.push({ id: `${sec}#${n}`, section: sec, title: x.title || '', text: own(x.text) })));
+  const greeting = own(t.greeting || '');
   const ac = new AbortController(); res.on('close', () => { if (!res.writableEnded) ac.abort(); });
   // The greeting is tailored with the rules: it names the lender and the agent first thing on the call.
   const withGreet = greeting.trim() ? [{ id: 'greeting', section: 'greeting', title: 'Greeting (first line spoken)', text: greeting }, ...flat] : flat;
@@ -424,7 +440,7 @@ r.post('/library/:type/source', h(async (req, res) => {
   const g = byId.get('greeting');
   const out = Object.fromEntries(sk.sections.map(s => [s.id, flat.filter(x => x.section === s.id).map(x => { const a = byId.get(x.id) || {}; return { text: a.text || x.text, title: x.title, from: { agent: t.agent.name }, decision: a.decision || 'review', reason: a.reason || '', category: a.category || lt.categoryOf(x), original: a.adapted ? x.text : null }; })]));
   res.json({ agent: { id: t.agent.id, name: t.agent.name, client: t.agent.client || '', template: !!t.agent.template }, greeting: g && g.adapted ? g.text : greeting, greetingNote: g && g.adapted ? g.reason : '', sections: out, via, tailored: tl.via, tailorError: tl.error || null,
-    variables: [...new Set((t.text.match(/\{\{\s*(\w+)\s*\}\}/g) || []).map(x => x.replace(/[{}\s]/g, '')))].slice(0, 60), sarvamVersion, fresher, sameClient: !!sameClient });
+    variables, sarvamVersion, fresher, sameClient: !!sameClient });
 }));
 
 // Candidates for a new agent, per section: library entries (with the tags of the agents they came from) and built-ins.
@@ -582,7 +598,7 @@ r.post('/library/:type/compose', h(async (req, res) => {
   if (lang.length) for (const s of secs) s.rules = s.rules.map(t => rules.removeLines(t, lang)).filter(Boolean);
   // Every {{variable}} the prompt uses is explained once.
   const defs = rules.variablesText(secs.flatMap(s => s.rules).join('\n\n'), greeting);
-  if (defs) { const env = secs.find(s => s.id === 'environment' && s.rules.length); if (env) env.rules.push(defs); else secs.unshift({ id: 'environment', title: 'Environment', rules: [defs], refs: [] }); }
+  if (defs) { const env = secs.find(s => s.id === 'environment' && s.rules.length) || secs.find(s => /\b(inputs|variables|environment)\b/i.test(s.title) && s.rules.length); if (env) env.rules.push(defs); else secs.unshift({ id: 'environment', title: 'Environment', rules: [defs], refs: [] }); }
   for (let i = secs.length - 1; i >= 0; i--) if (!secs[i].rules.length) secs.splice(i, 1);
   const text = secs.map(s => `## ${s.title}\n\n${s.rules.join('\n\n')}`).join('\n\n');
   // The prompt keeps its own sections (Introduction, Pitch, Consent…) for feedback and fixes.
@@ -600,17 +616,17 @@ r.post('/library/:type/compose', h(async (req, res) => {
   res.json({ promptId: prompt.id, versionId: ver.id, chars: text.length, openIssues: ver.openIssues.length, openQuestions: ver.openQuestions.length });
 }));
 
-// Call transcripts read into proposals (one AI call). Text is masked before it is sent; nothing is saved.
+// What went well in the calls, written as instructions into the prompt being built. Text is masked before it is sent; nothing is saved.
 r.post('/library/:type/from-transcripts', h(async (req, res) => {
   if (!can(req.user, 'edit')) throw fail(403, 'Your role cannot do this.');
   const type = typeOf(req), sk = await skeletonFor(type);
   if (!aiOn()) throw fail(409, 'Reading transcripts needs an AI model. None is configured.');
-  const { transcripts, info, rules, variables } = req.body || {};
+  const { transcripts, info, rules, variables, sections, greeting } = req.body || {};
   const ac = new AbortController(); res.on('close', () => { if (!res.writableEnded) ac.abort(); });
-  const out = await lt.fromTranscripts({ skeleton: sk, info: { ...(info || {}), type }, transcripts, rules: Array.isArray(rules) ? rules : [],
+  const out = await build.fromCalls({ sections: Array.isArray(sections) && sections.length ? sections : sk.sections, greeting, info: { ...(info || {}), type }, transcripts, rules: Array.isArray(rules) ? rules : [],
     variables: (Array.isArray(variables) ? variables : []).filter(v => /^\w{2,40}$/.test(v)), signal: ac.signal });
   if (ac.signal.aborted) return;
-  await audit(req.user, 'library.from-transcripts', { type, calls: (transcripts || []).length, rules: out.rules.length });
+  await audit(req.user, 'library.from-transcripts', { type, calls: (transcripts || []).length, changed: out.edits.length, added: out.added.length });
   res.json(out);
 }));
 

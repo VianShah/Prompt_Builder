@@ -20,7 +20,8 @@ const persona = i => i.type === "sales" ? "" : (i.persona || personaForBucket(i.
 // The name as the agent says it: a campaign label typed after it ("Lender-180+", "Lender B2") is left out.
 const spokenClient = n => String(n || "").replace(/[\s\-–_(]+(?:(?:dpd|bucket)\s*)?(?:\d{1,3}\s*\+|\d{1,3}\s*[-–]\s*\d{1,3}\+?|b\d)\s*(?:dpd|days)?\s*\)?$/i, "").trim() || String(n || "").trim();
 const info = () => ({ ...C.info, client: spokenClient(C.info.client), persona: persona(C.info) });
-const secTitle = id => id === "greeting" ? "Greeting" : id === "tools" ? "Tools" : ((LIB && LIB.skeleton.sections.find(s => s.id === id)) || { title: id }).title;
+const structure = () => (C.structure && C.structure.length ? C.structure : (LIB ? LIB.skeleton.sections : []));
+const secTitle = id => id === "greeting" ? "Greeting" : id === "tools" ? "Tools" : (structure().find(s => s.id === id) || (LIB && LIB.skeleton.sections.find(s => s.id === id)) || { title: id }).title;
 const isCompliance = p => !!p.flag || (p.category ? p.category === "compliance" : p.section === "rules");
 const words = s => new Set(String(s || "").toLowerCase().split(/[^a-z0-9\u0900-\u097f]+/).filter(w => w.length > 2));
 
@@ -51,24 +52,27 @@ async function long(label, fn) {
 // ---------- Building the proposals ----------
 const P = (section, text, extra = {}) => ({ id: Math.random().toString(36).slice(2, 9), section, title: "", text: String(text || "").trim(), decision: "pending", ...extra });
 
+// The copied agent's section that matches one of the library's, by name.
+const ownSection = id => { if (!C.structure) return id; const n = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), k = LIB.skeleton.sections.find(s => s.id === id) || { title: id };
+  const m = C.structure.find(s => [k.title, ...(k.aliases || [])].some(a => n(a) && n(s.title).includes(n(a)))); return m ? m.id : id; };
+
 async function buildProposals() {
   const lib = await loadLib(), type = C.info.type, props = [];
   let greeting = "", variables = [];
-  // Whatever the source fills in should sound like the uploaded call.
-  const sample = (C.docs.find(d => d.kind === "transcript") || {}).text, brief = () => sample ? { ...info(), callSample: sample.slice(0, 20000) } : info();
+  C.structure = null; C.checks = [];
   if (C.source.kind === "agent") {
     const ag = lib.agents.find(a => a.id === C.source.agentId);
     const r = await long(aiOn() && C.source.adapt ? `Copying ${ag ? ag.name : "the agent"} and tailoring it to ${C.info.client} (a minute or two)…` : "Copying…",
-      sig => api("POST", `/library/${type}/source`, { agentId: C.source.agentId, info: brief(), adapt: aiOn() && C.source.adapt }, { signal: sig }));
+      sig => api("POST", `/library/${type}/source`, { agentId: C.source.agentId, info: info(), adapt: aiOn() && C.source.adapt }, { signal: sig }));
     if (!r) return false;
-    greeting = r.greeting || ""; variables = r.variables || [];
+    greeting = r.greeting || ""; variables = r.variables || []; C.structure = r.structure || null; C.checks = r.checks || [];
     // A paragraph that is only a markdown heading is structure, not a rule.
     Object.entries(r.sections).forEach(([sec, list]) => list.filter(x => !/^#{1,6}\s[^\n]*$/.test(String(x.text).trim())).forEach(x => props.push(P(sec, x.text, { title: x.title || "", category: x.category, original: x.original,
       ev: `From ${r.agent.name}${r.sarvamVersion ? ` (Sarvam v${r.sarvamVersion})` : ""}.${x.reason ? ` ${x.reason}` : ""}`, aiSays: r.tailored === "ai" ? x.decision : null }))));
   } else if (aiOn()) {
     const docs = C.docs.filter(d => d.kind === "doc").map(d => ({ name: d.name, text: d.text }));
     if (C.info.rules.trim()) docs.push({ name: "Client rules and regulations", text: C.info.rules });
-    const r = await long("Writing a first draft from the client details (a minute or two)…", sig => api("POST", `/library/${type}/draft`, { info: brief(), docs }, { signal: sig }));
+    const r = await long("Writing a first draft from the client details (a minute or two)…", sig => api("POST", `/library/${type}/draft`, { info: info(), docs }, { signal: sig }));
     if (!r) return false;
     greeting = r.greeting || "";
     r.rules.forEach(x => props.push(P(x.section, x.text, { title: x.title, category: x.category, ev: `First draft written by AI${x.src ? ` from ${x.src}` : " from the client details"}. Check every fact.`, asks: x.asks })));
@@ -79,10 +83,11 @@ async function buildProposals() {
     Object.entries(r.sections).forEach(([sec, x]) => (x.use || []).forEach(ref => { const c = all.get(ref); if (c) props.push(P(sec, c.text, { title: c.title, ref, ev: `Best match in the library for your details (${c.from || "library"}). Ranked by shared words, no AI.` })); }));
   }
   // Ticked best sections replace what the source gave for that section.
-  const picks = bestOffered().filter(b => C.best[b.section] !== false);
+  // A copied agent keeps its own sections unless one is ticked to be replaced.
+  const picks = bestOffered().filter(b => C.structure ? C.best[b.section] === true : C.best[b.section] !== false).map(b => ({ ...b, section: ownSection(b.section) }));
   if (picks.length) {
     let tl = null;
-    if (aiOn()) tl = await long("Tailoring the best sections to the client…", sig => api("POST", `/library/${type}/adapt`, { info: brief(), rules: picks.map(b => ({ id: b.section, section: b.section, title: b.title, text: b.approved.text })) }, { signal: sig }));
+    if (aiOn()) tl = await long("Tailoring the best sections to the client…", sig => api("POST", `/library/${type}/adapt`, { info: info(), rules: picks.map(b => ({ id: b.section, section: secTitle(b.section), title: b.title, text: b.approved.text })) }, { signal: sig }));
     picks.forEach(b => {
       const a = tl && (tl.rules || []).find(x => String(x.id) === b.section);
       for (let i = props.length - 1; i >= 0; i--) if (props[i].section === b.section) props.splice(i, 1);
@@ -91,24 +96,21 @@ async function buildProposals() {
         ev: `<b>What worked:</b> best version of this section, from ${esc(b.approved.agent)} v${esc(b.approved.v)}, approved.${b.approved.reason ? ` ${esc(b.approved.reason)}` : ""}${alt.length ? ` <b>Compared with:</b> ${esc(alt.join(", "))}.` : ""}`, evHtml: true }));
     });
   }
-  // Call transcripts come first: their exact lines replace the source's rules for the same moment, and
-  // whatever the calls don't cover stays from the source.
+  // The source gives the layout, rules and flows. The calls give the opening, persona, objection handling,
+  // rebuttals and negotiation, written as instructions inside the source's own sections.
   const calls = C.docs.filter(d => d.kind === "transcript");
-  C.unused = []; C.greetingFromCall = false;
+  C.leftOut = []; C.covered = []; C.alsoAsked = []; C.greetingFromCall = false;
   if (calls.length && aiOn()) {
-    const t = await long(`Placing the agent's exact lines from ${calls.length} call${calls.length > 1 ? "s" : ""} (a minute or two)…`, sig => api("POST", `/library/${type}/from-transcripts`, { info: info(), variables,
-      transcripts: calls.map(d => ({ name: d.name, text: d.text })), rules: props.map(p => ({ id: p.id, section: p.section, title: p.title, text: p.text })) }, { signal: sig }));
+    const t = await long(`Learning from ${calls.length} call${calls.length > 1 ? "s" : ""} (up to a minute)…`, sig => api("POST", `/library/${type}/from-transcripts`, { info: info(), variables,
+      transcripts: calls.map(d => ({ name: d.name, text: d.text })), rules: props.map(p => ({ id: p.id, section: p.section, sectionTitle: secTitle(p.section), title: p.title, text: p.text })), sections: structure().map(s => ({ id: s.id, title: s.title })), greeting }, { signal: sig }));
     if (!t) return false;
     if (t.greeting) { greeting = t.greeting; C.greetingFromCall = true; }
-    C.unused = t.unused || [];
-    // A compliance or knowledge rule is never replaced by a call, except one that is really the introduction.
-    const gone = new Map(props.filter(p => t.replaced.includes(p.id) && (/greet|introduc|identity|opening/i.test(p.title) || !(isCompliance(p) || p.category === "knowledge"))).map(p => [p.id, p]));
-    for (let i = props.length - 1; i >= 0; i--) if (gone.has(props[i].id)) props.splice(i, 1);
-    const fromCalls = t.rules.map(x => P(x.section, x.text, { title: x.title, category: x.category, flag: x.flag, fromCalls: true, situation: x.situation, asks: x.asks,
-      original: x.replaces.filter(id => gone.has(id)).map(id => gone.get(id).text).join("\n\n") || null, ev: `Exact words from ${x.call} (${x.lines} line${x.lines > 1 ? "s" : ""}).` }));
-    props.unshift(...fromCalls);
+    C.leftOut = t.leftOut || []; C.covered = t.covered || []; C.alsoAsked = t.alsoAsked || [];
+    t.edits.forEach(e => { const p = props.find(x => x.id === e.id); if (!p) return; p.original = p.text; p.text = e.text; p.fromCalls = !!e.items.length;
+      p.ev = `${p.evHtml ? "" : `${p.ev || ""} `}Added from your call:\n${e.items.map(x => `${x.title}. ${x.ev}`).join("\n")}`; p.evHtml = false; });
+    props.push(...t.added.map(x => P(x.section, x.text, { title: x.title, fromCalls: true, ev: `Learnt from your call. ${x.ev || ""}` })));
   }
-  const order = lib.skeleton.sections.map(s => s.id);
+  const order = structure().map(s => s.id);
   props.sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section));
   C.props = props; C.greeting = greeting; C.builtFor = sig(); save();
   return true;
@@ -124,7 +126,9 @@ function toolText() {
   if (t.transfer) out.push(`call_transfer\n- When: the customer asks for a person, or disputes the loan and wants someone to handle it.\n- How: ask once if they want to be connected. When they say yes, call call_transfer in that same turn. Never say you are connecting them without calling it.\n- If it fails or nobody answers: say a team member will call back, and close.`);
   if (t.disp) out.push(`Call outcome\n- The outcome is recorded from the conversation after the call. Make it clear before closing: the agreed date and amount, or the reason there is none.\n- Never say an outcome name aloud.`);
   if (t.end) out.push(`end_interaction\n- When: the conversation is finished, the customer asks to end it, or a rule says to close.\n- How: call it once, with end_message set to the full closing line. Leave your reply text empty, so the line is not said twice.\n- Never call it while the customer's question is unanswered, and say nothing after it.`);
-  return out;
+  // A copied agent that already says how to use a tool isn't told twice.
+  const have = C.structure ? (C.props || []).map(p => p.text).join("\n") : "", said = [[/^Knowledge base/, /knowledge.?base/i], [/^Voicemail/, /voicemail|answering machine/i], [/^call_transfer/, /call_transfer|human handoff/i], [/^Call outcome/, /disposition/i], [/^end_interaction/, /end_interaction/]];
+  return out.filter(t => !said.some(([mine, theirs]) => mine.test(t) && theirs.test(have)));
 }
 
 // ---------- Views ----------
@@ -156,7 +160,7 @@ function stepClient() {
 
 function stepSource() {
   if (!LIB) return `<div class="card"><div class="skel" style="width:40%"></div></div>`;
-  const ranked = rankAgents(), best = bestOffered(), agentOk = C.source.kind !== "agent" || C.source.agentId;
+  const ranked = rankAgents(), best = bestOffered(), agentOk = C.source.kind !== "agent" || C.source.agentId, copying = C.source.kind === "agent";
   const card = (k, ic, t, d) => `<button class="card choice" data-act="c-kind" data-v="${k}" aria-pressed="${C.source.kind === k}"><div class="tile">${icon(ic)}</div><h3>${t}</h3><p>${d}</p></button>`;
   const agents = C.source.kind !== "agent" ? "" : ranked.length ? `<div class="sec-title">Agents to copy from, best match first</div><div class="table-wrap"><table><thead><tr><th></th><th>Agent</th><th>Client</th><th>Why it's suggested</th></tr></thead><tbody>
     ${ranked.slice(0, 12).map(({ a, why }, n) => `<tr class="link-row" data-act="c-agent" data-v="${esc(a.id)}"><td style="width:36px"><input type="radio" name="src" ${C.source.agentId === a.id ? "checked" : ""} aria-label="${esc(a.name)}"></td><td><b>${esc(a.name)}</b> ${n === 0 ? badge("info", "", "Best match") : ""}</td><td>${esc(a.client)}</td><td class="muted">${esc(why || "—")}</td></tr>`).join("")}</tbody></table></div>
@@ -166,8 +170,8 @@ function stepSource() {
     <p class="muted" style="margin:0">Your other ${esc(C.info.type)} agents mostly use: ${esc([common("tone")[0], common("languages").slice(0, 3).join(", ")].filter(Boolean).join(" · ") || "no profile yet")}. Change the tone and languages on the Client step.</p>
     <label class="field"><span>Client rules and regulations</span><small>Anything this lender requires: words to avoid, call hours, disclosures, escalation.</small><textarea data-inc="info.rules" rows="4" placeholder="e.g. Always say the call is recorded. Never offer a settlement.">${esc(C.info.rules)}</textarea></label>
     <p class="muted sm" style="margin:0">${aiOn() ? "AI writes a first draft from these answers and your documents. You review every part." : "No AI connected: each section starts from the best match in the library and the built-in blocks."}</p></div>`;
-  const bestBox = !best.length ? "" : `<div class="sec-title">Proven sections</div><div class="card stack"><p class="muted" style="margin:0">Approved best versions of these sections. Each one replaces what the source gives for that section. You still say yes or no to each in Review.</p>
-    ${best.map(b => `<label class="switch"><input type="checkbox" data-act="c-best" data-v="${esc(b.section)}" ${C.best[b.section] !== false ? "checked" : ""}><span><b>${esc(secTitle(b.section))}</b> <span class="muted">· from ${esc(b.approved.agent)} v${esc(b.approved.v)}</span></span></label>`).join("")}</div>`;
+  const bestBox = !best.length ? "" : `<div class="sec-title">Proven sections</div><div class="card stack"><p class="muted" style="margin:0">Approved best versions of these sections. ${copying ? "Tick one to replace the copied agent's own section with it." : "Each one replaces what the source gives for that section."} You still say yes or no to each in Review.</p>
+    ${best.map(b => `<label class="switch"><input type="checkbox" data-act="c-best" data-v="${esc(b.section)}" ${(copying ? C.best[b.section] === true : C.best[b.section] !== false) ? "checked" : ""}><span><b>${esc(secTitle(b.section))}</b> <span class="muted">· from ${esc(b.approved.agent)} v${esc(b.approved.v)}</span></span></label>`).join("")}</div>`;
   return `<div class="grid2">${card("agent", "bot", "Copy a working agent", "Its sections arrive as proposals, tailored to this client.")}${card("scratch", "sparkles", "Start from scratch", "Answer a few standard questions. Your agents are the reference.")}</div>${agents}${scratch}${bestBox}${foot("Next: Resources", agentOk)}`;
 }
 
@@ -178,7 +182,7 @@ function stepResources() {
     <label class="btn outline" style="cursor:pointer">${icon("upload")}Choose files<input type="file" multiple accept=".txt,.md,.csv,.json,text/*" data-inc="upload" hidden></label></div>
    <div class="card stack"><h2>Paste text</h2><input type="text" id="c-paste-name" placeholder="Name, e.g. Product sheet"><textarea id="c-paste" rows="5" placeholder="Paste the document or transcript"></textarea>
     <div class="row"><button class="btn outline s" data-act="c-paste" data-k="doc">Add as document</button><button class="btn outline s" data-act="c-paste" data-k="transcript">Add as transcript</button></div></div></div>
-   ${list}${C.docs.some(d => d.kind === "transcript") ? alertBox("info", aiOn() ? "When you build the proposals, the agent's own lines go into the prompt word for word, and the source agent fills what the call doesn't cover. Mark who is speaking (Agent: / Customer:). Phone numbers, emails, PAN and links are masked before they are sent, and customer names, amounts and dates become variables." : "No AI connected: transcripts are kept but cannot be read into proposals.") : ""}${foot("Next: Knowledge base and tools")}`;
+   ${list}${C.docs.some(d => d.kind === "transcript") ? alertBox("info", aiOn() ? "When you build the proposals, the source agent gives the sections, rules and compliance. The call gives the opening, persona, objection handling, rebuttals and negotiation, written as instructions. Its lines are never pasted in. Mark who is speaking (Agent: / Customer:). Phone numbers, emails, PAN and links are masked before they are sent." : "No AI connected: transcripts are kept but cannot be read into proposals.") : ""}${foot("Next: Knowledge base and tools")}`;
 }
 
 function stepKb() {
@@ -202,21 +206,22 @@ function stepReview() {
   const props = C.props || [], open = props.filter(p => p.decision === "pending"), yes = props.filter(p => p.decision === "yes");
   const bulk = open.filter(p => !isCompliance(p)).length;
   const groups = [...new Set(props.map(p => p.section))];
-  const card = p => `<article class="prop ${p.decision}" id="p-${p.id}"><div class="prop-head"><span class="row">${p.title ? `<b>${esc(p.title)}</b>` : ""}${isCompliance(p) ? badge("warn", "shield", "Compliance") : ""}${p.best ? badge("ok", "check", "Proven") : ""}${p.fromCalls ? badge("info", "file", "From your call") : ""}${p.situation ? badge("", "tag", "Situational") : ""}${p.flag ? badge("err", "alert", `RBI check: “${p.flag}”`) : ""}${p.aiSays === "drop" ? badge("err", "alert", "AI suggests no") : ""}</span>
+  const card = p => `<article class="prop ${p.decision}" id="p-${p.id}"><div class="prop-head"><span class="row">${p.title ? `<b>${esc(p.title)}</b>` : ""}${isCompliance(p) ? badge("warn", "shield", "Compliance") : ""}${p.best ? badge("ok", "check", "Proven") : ""}${p.fromCalls ? badge("info", "file", "From your call") : ""}${p.flag ? badge("err", "alert", `RBI check: “${p.flag}”`) : ""}${p.aiSays === "drop" ? badge("err", "alert", "AI suggests no") : ""}</span>
      ${p.decision === "yes" ? badge("ok", "check", "Yes") : p.decision === "no" ? badge("", "x", "No") : ""}</div>
     ${p.editing ? `<textarea data-inc="prop.${p.id}">${esc(p.text)}</textarea>` : `<div class="prop-text">${esc(p.text)}</div>`}
     <div class="prop-ev">${p.evHtml ? p.ev : esc(p.ev || "")}</div>
-    ${p.original ? `<details class="prop-ev"><summary>${p.fromCalls ? "Show what it replaces" : "Show the original wording"}</summary><div class="prop-text">${esc(p.original)}</div></details>` : ""}
+    ${p.original ? `<details class="prop-ev"><summary>${p.fromCalls ? "Show it without the call" : "Show the original wording"}</summary><div class="prop-text">${esc(p.original)}</div></details>` : ""}
     ${(p.asks || []).length ? `<div class="prop-ev"><b>Check:</b> ${esc(p.asks.join(" "))}</div>` : ""}
     <div class="prop-acts"><button class="btn s" data-act="c-dec" data-id="${p.id}" data-d="yes">${icon("check")}Yes</button><button class="btn outline s" data-act="c-dec" data-id="${p.id}" data-d="no">${icon("x")}No</button><button class="btn ghost s" data-act="c-edit" data-id="${p.id}">${icon("pencil")}${p.editing ? "Done" : "Edit"}</button></div></article>`;
   if (!props.length) return emptyState("file", "No proposals", "Nothing came from the source. Go back and pick another agent, or start from scratch.") + foot("Save draft", false);
   const tools = toolText(), lender = spokenClient(C.info.client).toLowerCase();
   // The lender must always be disclosed (RBI recovery-agent norms), whatever the call did.
   const named = !lender || [C.greeting, ...props.filter(p => p.decision !== "no").map(p => (p.text.match(/"[^"]*"/g) || []).join(" "))].some(t => String(t || "").toLowerCase().includes(lender));
-  return `${named ? "" : alertBox("warn", `No line says ${esc(spokenClient(C.info.client))}'s name yet. The agent must say who it is and which lender it calls for. Add it to the introduction.`)}${C.greeting ? `<div class="sec-title">Greeting (first line spoken)</div><div class="prop"><textarea data-inc="greeting" rows="3">${esc(C.greeting)}</textarea><div class="prop-ev">${C.greetingFromCall ? `Exact words from your call. The agent's name and ${esc(spokenClient(C.info.client) || "the lender")} must follow as soon as the customer confirms.` : `The greeting must say the agent's name and ${esc(spokenClient(C.info.client) || "the lender")}'s name.`}</div></div>` : ""}
+  return `${(C.checks || []).length ? alertBox("warn", `Check the agent you copied: ${esc(C.checks.join(" "))}`) : ""}${named ? "" : alertBox("warn", `No line says ${esc(spokenClient(C.info.client))}'s name yet. The agent must say who it is and which lender it calls for. Add it to the introduction.`)}${C.greeting ? `<div class="sec-title">Greeting (first line spoken)</div><div class="prop"><textarea data-inc="greeting" rows="3">${esc(C.greeting)}</textarea><div class="prop-ev">${C.greetingFromCall ? "Written for this agent. Change it if you open calls another way." : `The greeting must say the agent's name and ${esc(spokenClient(C.info.client) || "the lender")}'s name.`}</div></div>` : ""}
    ${groups.map(g => `<div class="sec-title">${esc(secTitle(g))}</div><div class="stack">${props.filter(p => p.section === g).map(card).join("")}</div>`).join("")}
    ${tools.length ? `<div class="sec-title">Tools</div><div class="prop"><div class="prop-text">${esc(tools.join("\n\n"))}</div><div class="prop-ev">From the Knowledge base and tools step. Change them there.</div></div>` : ""}
-   ${(C.unused || []).length ? `<details class="card" style="margin-top:16px"><summary>${C.unused.length} line${C.unused.length > 1 ? "s" : ""} from your call not used</summary><div class="prop-text" style="margin-top:8px">${esc(C.unused.join("\n"))}</div></details>` : ""}
+   ${[["Left out of the call on purpose", C.leftOut, x => `${x.what}\n${x.why}`], ["In your call and already in the agent you copied", C.covered, x => `${x.what}: “${x.where}”`], ["Asked in your call, with no instruction written for it", C.alsoAsked, x => `${x.what}. ${x.ev}`]].filter(x => (x[1] || []).length)
+     .map(([t, list, f]) => `<details class="card" style="margin-top:16px"><summary>${t} (${list.length})</summary><div class="prop-text" style="margin-top:8px">${esc(list.map(f).join("\n\n"))}</div></details>`).join("")}
    <div class="sticky-bar"><span><b>${yes.length}</b> yes · <b>${props.length - yes.length - open.length}</b> no · <b>${open.length}</b> to answer</span>
     <span class="row"><button class="btn outline" data-act="c-back">${icon("left")}Back</button>${bulk ? `<button class="btn outline" data-act="c-yes-all">Yes to the other ${bulk}</button>` : ""}<button class="btn" data-act="c-save" ${yes.length && !busy ? "" : "disabled"}>Save draft${open.length ? ` (${open.length} unanswered)` : ""}</button></span></div>
    ${bulk < open.length ? `<p class="muted sm">Compliance parts are never accepted in bulk: answer each one.</p>` : ""}`;
@@ -274,8 +279,8 @@ export const createAct = {
   "c-yes-all": () => { let n = 0; (C.props || []).forEach(p => { if (p.decision === "pending" && !isCompliance(p)) { p.decision = "yes"; n++; } }); save(); render(); toast(`${n} parts accepted. Answer the compliance parts one by one.`); },
   "c-save": el => run(el, async () => {
     const lib = await loadLib(), yes = C.props.filter(p => p.decision === "yes"), open = C.props.filter(p => p.decision === "pending");
-    const sections = lib.skeleton.sections.map(s => ({ id: s.id, title: s.title, rules: yes.filter(p => p.section === s.id).map(p => ({ text: p.text, ref: p.ref })) }));
-    yes.filter(p => !lib.skeleton.sections.some(s => s.id === p.section)).forEach(p => sections.push({ id: p.section, title: secTitle(p.section), rules: [{ text: p.text, ref: p.ref }] }));
+    const layout = structure(), sections = layout.map(s => ({ id: s.id, title: s.title, rules: yes.filter(p => p.section === s.id).map(p => ({ text: p.text, ref: p.ref })) }));
+    yes.filter(p => !layout.some(s => s.id === p.section)).forEach(p => sections.push({ id: p.section, title: secTitle(p.section), rules: [{ text: p.text, ref: p.ref }] }));
     const tools = toolText(); if (tools.length) sections.push({ id: "tools", title: "Tools", rules: tools.map(text => ({ text })) });
     const r = await api("POST", `/library/${C.info.type}/compose`, { name: `${C.info.client} · ${C.info.agentName || "agent"}`, info: info(), greeting: C.greeting, sections,
       sourceAgentId: C.source.kind === "agent" ? C.source.agentId : null, kb: { name: C.kb.name, facts: C.kb.facts.filter(f => f.k && f.v), faqs: C.kb.faqs }, tools: C.tools,

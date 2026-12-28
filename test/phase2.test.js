@@ -24,5 +24,5 @@ test('only tool-related configure_agent fields are writable', () => {
 });
 
 test('reading transcripts refuses empty input', async () => {
-  await assert.rejects(lt.fromTranscripts({ skeleton: { sections: [{ id: 'opening', title: 'Opening' }] }, info: {}, transcripts: [] }), /transcript/);
+  await assert.rejects(require('../server/lib/buildPrompt').fromCalls({ sections: [{ id: 'opening', title: 'Opening' }], info: {}, transcripts: [] }), /transcript/);
 });

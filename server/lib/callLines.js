@@ -1,5 +1,4 @@
-// A call transcript as numbered lines, so the AI can only POINT at what the agent said (<<1.4>>) and this
-// code puts the exact words in. The AI decides where a line goes and when it is said; it never retypes it.
+// A call transcript as turns with the speaker known, whatever the labels look like.
 const AGENT = /^(agent|bot|assistant|ai|voice ?bot|caller|executive|tele ?caller|representative|rep|एजेंट|एजेन्ट)(?![\p{L}\p{M}])/iu;
 const CUSTOMER = /^(customer|user|human|client|borrower|callee|contact|person|ग्राहक|कस्टमर)(?![\p{L}\p{M}])/iu;
 const TURN = /^\s*(?:[[(]?\d[\d:.,\s\-–>]*[\])]?\s*)?([\p{L}][\p{L}\p{M}\p{N} ._-]{0,30}?)\s*(?:[([][^)\]]*[)\]])?\s*[:：]\s*(\S.*)$/u;
@@ -20,7 +19,8 @@ const sentences = t => t.replace(/\s+/g, ' ').trim().split(/(?<=[.?!।])(?<!\b(
 
 // -> [{ ref: '1.4', role, label, text }]; an agent's turn is split into sentences.
 function parseCall(text, callNo, agentName) {
-  const raw = String(text || '');
+  // Markdown transcripts: "**Agent (Neha):** Hello" is a turn, and "*(Pause)*" is a note, not speech.
+  const raw = String(text || '').replace(/[ \t]*\*\*\s*([^*\n:]{1,40}?)\s*(?::\s*\*\*|\*\*\s*:)/g, '\n$1: ').replace(/\*\([^)\n]*\)\*/g, ' ').replace(/\*\*/g, '');
   let turns = fromJson(raw);
   if (!turns) {
     turns = [];
@@ -42,32 +42,8 @@ function parseCall(text, callNo, agentName) {
   return out;
 }
 
-// Values that belong to that one call become variables, everywhere in the call.
-// replace: [{ call, find, var }]; names: { agent_name, client_name } of the new agent.
-// "ji" and the like are part of how the agent speaks, not of the name, so they stay.
-const HONOR = /[\s,]+(ji|jee|sir|madam|ma'?am|saab|sahab|bhai|जी|सर|मैडम|साहब)\.?$/iu;
-// A name before "ji" that the AI missed ("Suresh ji") is still a customer's name.
-const NAMED = /(?<![\p{L}\p{M}\p{N}])(?!(?:Haa?n|Han|Nahi|Na|Theek|Thik|Achha|Accha|Acha|Bilkul|Sahi|Sir|Madam|Ma'?am|Namaste|Namaskar|Hello|Hi|Ok|Okay|Are|Arre|Aap|Bhai|Beta|Shukriya|Dhanyavaad|Dhanyawad|Yes|No|Ji)\s)\p{Lu}[\p{Ll}]{2,}(?:\s\p{Lu}[\p{Ll}]+)?(?=\s+(?:ji|jee)(?![\p{L}\p{M}]))/gu;
-const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-function substitute(text, callNo, replace, names = {}) {
-  const value = v => (v === 'agent_name' || v === 'client_name' ? names[v] || `[[${v}]]` : `{{${v}}}`);
-  let t = text;
-  const list = (replace || []).filter(r => r && Number(r.call) === callNo && /^\w{2,40}$/.test(r.var || '') && String(r.find || '').trim().length > 1 && String(r.find).trim().split(/\s+/).length <= 8)
-    .map(r => ({ find: String(r.find).trim().replace(HONOR, '').replace(/^(?:₹|Rs\.?|INR)\s*/i, ''), var: r.var })).filter(r => r.find.length > 1).sort((a, b) => b.find.length - a.find.length);
-  for (const r of list) t = t.replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}{\\[])${reEsc(r.find)}(?![\\p{L}\\p{M}\\p{N}}\\]])`, 'giu'), () => value(r.var));
-  t = t.replace(NAMED, m => (names.agent_name && m === names.agent_name ? m : value('customer_name')));
-  return t.replace(/\[agent name\]/g, () => value('agent_name')).replace(/\[client\]/g, () => value('client_name'))
-    .replace(/\[(number|email|PAN|link)\]/g, (_, k) => `[[${k.toLowerCase()}]]`);
-}
-
-// The cue before a line: a bare condition. Anything after it (a colon, a described line) is cut.
-const cue = t => { const s = String(t || '').split(/[:\n]/)[0].replace(/["“”]/g, '').replace(/,?\s*(?:then\s+)?(?:say|ask|tell|reply|respond)\b.*$/i, x => (/^,/.test(x) ? '' : x)).replace(/[\s,.]+$/, '').trim(); return /^(when|if|after|once|before|as soon)\b/i.test(s) ? s.slice(0, 160) : ''; };
-
 // Telling anyone but the customer about the loan breaks the RBI recovery-agent norms.
 const LOAN = /(?<![\p{L}\p{M}])(loans?|emis?|dues?|overdue|outstanding|payments?|repay\w*|instal?lments?|recovery|collections?|लोन|ऋण|कर्ज|ईएमआई|किस्त|बकाया|भुगतान|पेमेंट|रिकवरी|वसूली)(?![\p{L}\p{M}])/iu;
 const toldOther = text => { const said = [...String(text || '').matchAll(/"([^"\n]+)"/g)].map(m => m[1]).join(' '); return (LOAN.exec(said) || [])[1] || null; };
 
-// What still belongs to one call after the replacing: an amount, or a day and month.
-const fixedValue = t => /₹|\bRs\b\.?\s*\d|\d[\d,]{2,}|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|tarikh|तारीख)/i.test(String(t || '').replace(/(?:₹|\bRs\b\.?)\s*\{\{/g, '{{'));
-
-module.exports = { fixedValue, parseCall, substitute, cue, toldOther };
+module.exports = { parseCall, toldOther };
